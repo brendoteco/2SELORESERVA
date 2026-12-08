@@ -356,7 +356,7 @@
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Sprite, 2 litros.",
-    "imagem": "",
+    "imagem": "imagens/bebidas/1000537067.jpg",
     "destaque": false
   },
   {
@@ -374,7 +374,7 @@
     "categoria": "bebidas",
     "preco": 13,
     "descricao": "Refrigerante Guaraná Antarctica, 1,5 litro.",
-    "imagem": "",
+    "imagem": "imagens/bebidas/1000537066.jpg",
     "destaque": false
   }
 ]
