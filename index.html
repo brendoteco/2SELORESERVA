@@ -10789,7 +10789,13 @@
     function updateQty(index, change) {
         AppState.cart[index].qty += change;
         if (AppState.cart[index].qty <= 0) {
-            confirmRemoveItem(index);
+            // Se o cliente cancelar a remoção, a quantidade volta para 1
+            // em vez de deixar o item parado no carrinho com 0 e R$ 0,00.
+            if (!confirmRemoveItem(index)) {
+                AppState.cart[index].qty = 1;
+                saveCart();
+                renderCart();
+            }
             return;
         }
         saveCart();
@@ -10803,7 +10809,9 @@
             saveCart();
             renderCart();
             showToast(`❌ ${itemName.substring(0, 20)}... removido`);
+            return true;
         }
+        return false;
     }
 
     // ==========================================
