@@ -6744,6 +6744,9 @@
 <base target="_blank">
 <base target="_blank">
 <base target="_blank">
+    <!-- Firebase — impressão automática no PDV (SDK compatível) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -10896,6 +10899,12 @@
         }
         
         let mensagem = construirMensagemWhatsApp(endereco, stampCodes);
+
+        // INTEGRAÇÃO FIREBASE: grava o pedido no banco para o PDV
+        // imprimir sozinho. Melhor esforço, sem await: se falhar ou
+        // estiver offline, o WhatsApp continua normalmente (código
+        // PDV1- e link ?pedido=).
+        gravarPedidoFirebase(endereco);
         
         const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
         const numeroCompleto = numeroLimpo.startsWith('55') ? numeroLimpo : `55${numeroLimpo}`;
@@ -10921,6 +10930,91 @@
         // Se ganhou selos, mostrar confetes adicionais
         if (pendingStamps > 0) {
             setTimeout(() => criarConfete(), 1000);
+        }
+    }
+
+    // ==========================================
+    // INTEGRAÇÃO FIREBASE — IMPRESSÃO AUTOMÁTICA
+    // Ao confirmar o pedido, além do WhatsApp, o pedido é gravado no
+    // Realtime Database (/pedidos) para o PDV imprimir a comanda
+    // sozinho. Melhor esforço: qualquer falha aqui NÃO pode quebrar o
+    // fluxo do WhatsApp — o pedido continua indo com o código PDV1-
+    // e o link ?pedido=. O agendamento NÃO grava aqui (ele usa outro
+    // fluxo, agdFinalizar, e gravar criaria a comanda na hora).
+    // ==========================================
+    var FIREBASE_CONFIG = {
+        "apiKey": "AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8",
+        "appId": "1:425185317336:web:824bfe590b73624b7022ad",
+        "authDomain": "pizza-perfect-de5ba.firebaseapp.com",
+        "databaseURL": "https://pizza-perfect-de5ba-default-rtdb.firebaseio.com",
+        "messagingSenderId": "425185317336",
+        "projectId": "pizza-perfect-de5ba",
+        "storageBucket": "pizza-perfect-de5ba.firebasestorage.app"
+};
+
+    // Último código PDV1- gerado para a mensagem do WhatsApp. É o id
+    // do pedido no Firebase e no link ?pedido=: o PDV usa esse id
+    // para não criar a mesma comanda duas vezes.
+    var ultimoCodigoPedidoPDV = '';
+
+    // Monta o pedido no MESMO formato compacto do link ?pedido=
+    // (gerarLinkPedidoPDV): o PDV reaproveita este payload para
+    // montar a comanda — e o Firebase grava este mesmo payload.
+    function montarPayloadPedidoSelo10(endereco) {
+        const itens = AppState.cart.map(item => ({
+            id: (item.cardapioId !== undefined && item.cardapioId !== null) ? item.cardapioId : (item.id || null),
+            nome: buildItemPlainText(item),
+            qtd: item.qty || 1,
+            tamanho: item.tamanho || '',
+            preco: item.preco || 0,
+            borda: (item.borda && item.borda !== 'Sem Borda Recheada' && item.borda !== 'Sem Borda') ? item.borda : '',
+            ob: item.obs || ''
+        }));
+        const obsTexto = AppState.cart
+            .filter(i => i.obs)
+            .map(i => buildItemPlainText(i) + ' — Obs: ' + i.obs)
+            .join(' | ');
+        return {
+            itens: itens,
+            total: AppState.totalPedido,
+            cliente: {
+                nome: '',
+                telefone: '',
+                endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
+            },
+            pagamento: AppState.selectedPayment || 'dinheiro',
+            taxa: 0,
+            obs: obsTexto,
+            origem: 'selo10',
+            data: new Date().toISOString()
+        };
+    }
+
+    function gravarPedidoFirebase(endereco) {
+        try {
+            if (typeof firebase === 'undefined' || !firebase.database) return;
+            if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+            var payload = montarPayloadPedidoSelo10(endereco);
+            var registro = {
+                id: ultimoCodigoPedidoPDV || '',
+                data: payload.data,
+                tipo: AppState.deliveryType === 'delivery' ? 'entrega' : 'retirada',
+                endereco: (AppState.deliveryType === 'delivery') ? (endereco || '') : '',
+                pagamento: payload.pagamento,
+                itens: payload.itens,
+                subtotal: AppState.totalPedido,
+                total: AppState.totalPedido,
+                status: 'novo',
+                origem: 'selo10',
+                cliente: payload.cliente,
+                taxa: 0,
+                obs: payload.obs
+            };
+            firebase.database().ref('pedidos').push(registro)
+                .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
+                .catch(function(err) { console.warn('[Firebase] Não foi possível gravar o pedido (o WhatsApp continua normal):', err); });
+        } catch (e) {
+            console.warn('[Firebase] Falha ao gravar pedido (o WhatsApp continua normal):', e);
         }
     }
 
@@ -11010,9 +11104,13 @@
         try {
             const json = JSON.stringify(payload);
             const b64 = btoa(unescape(encodeURIComponent(json)));
-            return 'PDV1-' + b64;
+            // Guarda o código: é o id do pedido no Firebase e no link
+            // ?pedido= (o PDV usa esse id para não duplicar a comanda).
+            ultimoCodigoPedidoPDV = 'PDV1-' + b64;
+            return ultimoCodigoPedidoPDV;
         } catch (e) {
             console.error('Erro ao gerar código do pedido:', e);
+            ultimoCodigoPedidoPDV = '';
             return '';
         }
     }
@@ -11027,33 +11125,11 @@
     // ==========================================
     function gerarLinkPedidoPDV(endereco) {
         try {
-            const itens = AppState.cart.map(item => ({
-                id: (item.cardapioId !== undefined && item.cardapioId !== null) ? item.cardapioId : (item.id || null),
-                nome: buildItemPlainText(item),
-                qtd: item.qty || 1,
-                tamanho: item.tamanho || '',
-                preco: item.preco || 0,
-                borda: (item.borda && item.borda !== 'Sem Borda Recheada' && item.borda !== 'Sem Borda') ? item.borda : '',
-                ob: item.obs || ''
-            }));
-            const obsTexto = AppState.cart
-                .filter(i => i.obs)
-                .map(i => buildItemPlainText(i) + ' — Obs: ' + i.obs)
-                .join(' | ');
-            const payload = {
-                itens: itens,
-                total: AppState.totalPedido,
-                cliente: {
-                    nome: '',
-                    telefone: '',
-                    endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
-                },
-                pagamento: AppState.selectedPayment || 'dinheiro',
-                taxa: 0,
-                obs: obsTexto,
-                origem: 'selo10',
-                data: new Date().toISOString()
-            };
+            const payload = montarPayloadPedidoSelo10(endereco);
+            // O id é o código PDV1- da mensagem do WhatsApp: o PDV usa
+            // esse id para não criar a mesma comanda duas vezes
+            // (Firebase + link + código).
+            payload.id = ultimoCodigoPedidoPDV || '';
             const json = JSON.stringify(payload);
             const b64url = btoa(unescape(encodeURIComponent(json)))
                 .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
