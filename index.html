@@ -5258,21 +5258,53 @@
         /* ==========================================
            BOTÃO DE ÚLTIMOS PEDIDOS - NOVO
            ========================================== */
+        /* ---- Upsell de borda dentro do carrinho (inline) ---- */
+        .upsell-inline {
+            background: rgba(255, 107, 53, 0.08);
+            border: 1px solid rgba(255, 107, 53, 0.35);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+        .upsell-inline-title { font-weight: 800; font-size: 13px; color: var(--primary); margin-bottom: 4px; }
+        .upsell-inline-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
+        .upsell-inline-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .upsell-inline-row select {
+            background: #2a2a2a;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 13px;
+            max-width: 175px;
+        }
+
+        /* ---- Pix na confirmação (QR + copiar chave) ---- */
+        .pix-box { background: rgba(39, 174, 96, 0.08); border: 1px solid rgba(39, 174, 96, 0.4); border-radius: 12px; padding: 14px; margin-top: 12px; text-align: center; }
+        .pix-box-title { font-weight: 800; font-size: 14px; margin: 0 0 10px; color: var(--text, #fff); }
+        .pix-qr { display: flex; justify-content: center; background: #fff; border-radius: 10px; padding: 10px; width: 190px; margin: 0 auto 10px; }
+        .pix-qr img, .pix-qr canvas, .pix-qr table { max-width: 170px; max-height: 170px; }
+        .pix-chave { font-size: 13px; color: var(--text-muted, #ccc); word-break: break-all; margin: 0 0 10px; }
+        .pix-copiar-btn { background: #27ae60; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .pix-obs { font-size: 12px; color: var(--text-muted, #ccc); margin: 10px 0 0; }
+
         .last-orders-btn {
             position: fixed;
             bottom: calc(160px + var(--safe-bottom));
             right: calc(20px + var(--safe-right));
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
+            height: 52px;
+            padding: 0 18px;
+            border-radius: 26px;
             background: linear-gradient(135deg, #9B59B6 0%, #8E44AD 100%);
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
             justify-content: center;
+            gap: 8px;
             color: white;
-            font-weight: 700;
-            font-size: 10px;
+            font-weight: 800;
+            font-size: 14px;
+            white-space: nowrap;
             cursor: pointer;
             z-index: 998;
             box-shadow: 0 8px 25px rgba(155, 89, 182, 0.5), 0 0 0 3px rgba(155, 89, 182, 0.2);
@@ -5293,8 +5325,8 @@
         }
 
         .last-orders-btn i {
-            font-size: 22px;
-            margin-bottom: 2px;
+            font-size: 18px;
+            margin-bottom: 0;
         }
 
         .last-orders-btn .order-count {
@@ -7074,7 +7106,7 @@
          ========================================== -->
     <div class="last-orders-btn" id="lastOrdersBtn" onclick="openLastOrdersModal()" style="display: none;">
         <i class="fas fa-history"></i>
-        <span>Pedidos</span>
+        <span>Pedir novamente</span>
         <span class="order-count" id="lastOrdersCount" style="display: none;">0</span>
     </div>
 
@@ -7466,10 +7498,6 @@
                 </div>
             </div>
             
-            <div class="search-box">
-                <input type="text" id="searchInput" placeholder="Buscar no cardápio..." onkeyup="handleSearch(event)" aria-label="Buscar no cardápio" autocomplete="off">
-                <i class="fas fa-search"></i>
-            </div>
 
             <!-- ==========================================
                  BANNER AGENDAMENTO DE PIZZA (Sex/Sáb/Dom) - NOVO
@@ -7644,6 +7672,10 @@
         <button class="category-btn" onclick="filterCategory('bebidas')" role="tab" aria-selected="false">🥤 Bebidas</button>
     </div>
 
+            <div class="search-box" style="margin: 0 0 16px 0;">
+                <input type="text" id="searchInput" placeholder="Buscar no cardápio..." onkeyup="handleSearch(event)" aria-label="Buscar no cardápio" autocomplete="off">
+                <i class="fas fa-search"></i>
+            </div>
     <div class="menu-container">
         <h3 class="section-title" id="sectionTitle"><i class="fas fa-utensils"></i> Cardápio Completo</h3>
         <div class="menu-grid" id="menuGrid"></div>
@@ -7931,6 +7963,7 @@
             <div class="delivery-fee-notice">
                 <i class="fas fa-info-circle"></i> Taxa de entrega: Consulte valor com nossos atendentes
             </div>
+            <div id="upsellBordaInline"></div>
             <div class="cart-total">
                 <span>Total:</span>
                 <span id="cartTotal">R$ 0,00</span>
@@ -8137,6 +8170,14 @@
                     <label for="valorPago">Valor que será pago (R$)</label>
                     <input type="number" id="valorPago" placeholder="Ex: 100" min="0" step="0.01" oninput="calcularTroco()">
                     <div class="troco-info" id="trocoInfo"></div>
+                </div>
+
+                <div class="pix-box" id="pixBox" style="display: none;">
+                    <p class="pix-box-title"><i class="fas fa-qrcode"></i> Pague com Pix — <span id="pixValor"></span></p>
+                    <div class="pix-qr" id="pixQr"></div>
+                    <p class="pix-chave">Chave Pix: <strong id="pixChaveTexto"></strong></p>
+                    <button type="button" class="pix-copiar-btn" onclick="copiarChavePix()">Copiar chave Pix</button>
+                    <p class="pix-obs">Pague e envie o comprovante no WhatsApp junto com o pedido.</p>
                 </div>
             </div>
 
@@ -10662,6 +10703,8 @@
                 </div>
             `;
             cartFooter.style.display = 'none';
+            var upsellBoxVazio = document.getElementById('upsellBordaInline');
+            if (upsellBoxVazio) upsellBoxVazio.innerHTML = '';
             return;
         }
         
@@ -10678,6 +10721,9 @@
         
         // Atualizar notificação de fidelidade no carrinho
         updateFidelityCartNotice();
+
+        // Oferta de borda dentro do carrinho (sem travar o checkout)
+        renderUpsellBordaInline();
     }
 
     function createCartItem(item, index) {
@@ -10758,6 +10804,44 @@
         }
     }
 
+    // ==========================================
+    // UPSELL DE BORDA DENTRO DO CARRINHO (inline)
+    // A oferta aparece no carrinho, sem travar o checkout.
+    // Vale para todas as unidades daquela pizza no carrinho.
+    // ==========================================
+    function renderUpsellBordaInline() {
+        var box = document.getElementById('upsellBordaInline');
+        if (!box) return;
+        var elegiveis = AppState.cart.filter(function(i) { return upsellPizzaElegivel(i); });
+        if (elegiveis.length === 0) { box.innerHTML = ''; return; }
+        var html = '<div class="upsell-inline"><div class="upsell-inline-title"><i class="fas fa-cheese"></i> Quer borda recheada?</div>';
+        elegiveis.forEach(function(item) {
+            var nomeCurto = String(item.nome || '').replace(/ \(.*$/, '');
+            html += '<div class="upsell-inline-row"><span>' + Utils.escapeHtml(nomeCurto) + '</span><select onchange="aplicarBordaInline(\'' + item.id + '\', this.value)"><option value="">Sem borda</option>' +
+                BORDAS.filter(function(b) { return b.preco > 0; }).map(function(b) {
+                    return '<option value="' + b.id + '">' + b.nome.replace('Borda de ', '') + ' +' + Utils.formatCurrency(b.preco) + '</option>';
+                }).join('') + '</select></div>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+    }
+    window.renderUpsellBordaInline = renderUpsellBordaInline;
+
+    function aplicarBordaInline(itemId, bordaId) {
+        var borda = BORDAS.find(function(b) { return b.id === bordaId; });
+        if (!borda) return;
+        var idx = AppState.cart.findIndex(function(i) { return String(i.id) === String(itemId); });
+        if (idx < 0) return;
+        var item = AppState.cart[idx];
+        item.preco = Math.round((item.preco - (item.bordaPreco || 0) + borda.preco) * 100) / 100;
+        item.borda = borda.nome;
+        item.bordaPreco = borda.preco;
+        saveCart();
+        renderCart();
+        showToast('🧀 ' + borda.nome + ' adicionada!');
+    }
+    window.aplicarBordaInline = aplicarBordaInline;
+
     function toggleCart() {
         document.getElementById('cartOverlay').classList.toggle('active');
         document.getElementById('cartSidebar').classList.toggle('active');
@@ -10772,7 +10856,7 @@
     // ==========================================
     // PAGAMENTO
     // ==========================================
-    function selectPayment(method) {
+    function selectPayment(method, silencioso) {
         AppState.selectedPayment = method;
         
         document.querySelectorAll('.payment-option').forEach(el => {
@@ -10784,10 +10868,11 @@
             trocoBox.classList.add('show');
             document.getElementById('valorPago').value = '';
             document.getElementById('trocoInfo').textContent = '';
-            setTimeout(() => document.getElementById('valorPago').focus(), 100);
+            if (!silencioso) setTimeout(() => document.getElementById('valorPago').focus(), 100);
         } else {
             trocoBox.classList.remove('show');
         }
+        atualizarPixBox();
     }
 
     function calcularTroco() {
@@ -10808,9 +10893,46 @@
     }
 
     // ==========================================
+    // PIX NA CONFIRMAÇÃO — QR Code + copiar chave
+    // Reaproveita o payload do agendamento (window.agdPixPayload),
+    // com o valor total do pedido (itens + taxa de entrega).
+    // ==========================================
+    function atualizarPixBox() {
+        var box = document.getElementById('pixBox');
+        if (!box) return;
+        if (AppState.selectedPayment !== 'pix') { box.style.display = 'none'; return; }
+        var total = totalComTaxa();
+        var chave = (typeof CONFIG !== 'undefined' && CONFIG.chavePix) ? CONFIG.chavePix : 'carla_33kk@hotmail.com';
+        document.getElementById('pixValor').textContent = Utils.formatCurrency(total);
+        document.getElementById('pixChaveTexto').textContent = chave;
+        box.style.display = 'block';
+        var qrDiv = document.getElementById('pixQr');
+        if (qrDiv && window.QRCode && typeof window.agdPixPayload === 'function') {
+            qrDiv.innerHTML = '';
+            try { new QRCode(qrDiv, { text: window.agdPixPayload(total), width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+        }
+    }
+    window.atualizarPixBox = atualizarPixBox;
+
+    function copiarChavePix() {
+        var chave = (typeof CONFIG !== 'undefined' && CONFIG.chavePix) ? CONFIG.chavePix : 'carla_33kk@hotmail.com';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(chave).then(function() { showToast('Chave Pix copiada!'); }, function() { copiarChavePixFallback(chave); });
+        } else { copiarChavePixFallback(chave); }
+    }
+    window.copiarChavePix = copiarChavePix;
+
+    function copiarChavePixFallback(chave) {
+        var a = document.createElement('textarea');
+        a.value = chave; document.body.appendChild(a); a.select();
+        try { document.execCommand('copy'); showToast('Chave Pix copiada!'); } catch (e) {}
+        document.body.removeChild(a);
+    }
+
+    // ==========================================
     // ENTREGA/RETIRADA
     // ==========================================
-    function selectDeliveryType(type) {
+    function selectDeliveryType(type, silencioso) {
         if (type === 'delivery' && AppState.entregaForaDoLimite) {
             showToast('⚠️ ' + mensagemForaDoLimite() + ' Escolha Retirada ou outra quadra.', 'error');
             return;
@@ -10834,13 +10956,13 @@
             deliveryInfoBox.style.display = 'none';
             enderecoBox.style.display = 'none';
             if (quadraBox) quadraBox.style.display = 'none';
-            showToast('📦 Retirada no local selecionada');
+            if (!silencioso) showToast('📦 Retirada no local selecionada');
         } else {
             pickupInfo.classList.remove('show');
             deliveryInfoBox.style.display = 'flex';
             enderecoBox.style.display = 'block';
             if (quadraBox) quadraBox.style.display = 'block';
-            setTimeout(() => document.getElementById('enderecoEntrega').focus(), 100);
+            if (!silencioso) setTimeout(() => document.getElementById('enderecoEntrega').focus(), 100);
         }
         atualizarTaxaEntrega();
     }
@@ -11044,6 +11166,7 @@
         var div = document.getElementById('pedidoTotais');
         if (!div) return;
         div.innerHTML = htmlTotaisPedido();
+        atualizarPixBox();
     }
 
     // ==========================================
@@ -11220,11 +11343,19 @@
             fidelityNotice.style.display = 'none';
         }
         
-        AppState.deliveryType = null;
-        document.querySelectorAll('.delivery-toggle-option').forEach(el => el.classList.remove('selected', 'delivery', 'pickup'));
-        document.getElementById('pickupInfo').classList.remove('show');
-        document.getElementById('deliveryInfoBox').style.display = 'flex';
-        document.getElementById('enderecoBox').style.display = 'block';
+        // Entrega/Retirada: lembra a última escolha do cliente (salva ao enviar o pedido)
+        AppState.entregaForaDoLimite = false;
+        var tipoSalvo = null;
+        try { tipoSalvo = localStorage.getItem('pizzaria_tipo_entrega'); } catch (e) {}
+        if (tipoSalvo === 'delivery' || tipoSalvo === 'pickup') {
+            selectDeliveryType(tipoSalvo, true);
+        } else {
+            AppState.deliveryType = null;
+            document.querySelectorAll('.delivery-toggle-option').forEach(el => el.classList.remove('selected', 'delivery', 'pickup'));
+            document.getElementById('pickupInfo').classList.remove('show');
+            document.getElementById('deliveryInfoBox').style.display = 'flex';
+            document.getElementById('enderecoBox').style.display = 'block';
+        }
         
         const enderecoSalvo = localStorage.getItem('pizzaria_endereco_entrega') || '';
         document.getElementById('enderecoEntrega').value = enderecoSalvo;
@@ -11245,11 +11376,18 @@
         var selQuadraEntrega = document.getElementById('quadraEntrega');
         if (selQuadraEntrega) selQuadraEntrega.value = '';
         
-        AppState.selectedPayment = null;
+        // Pagamento: lembra a última forma usada (salva ao enviar o pedido)
+        var pagSalvo = null;
+        try { pagSalvo = localStorage.getItem('pizzaria_pagamento'); } catch (e) {}
         document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('selected'));
         document.getElementById('trocoBox').classList.remove('show');
         document.getElementById('valorPago').value = '';
         document.getElementById('trocoInfo').textContent = '';
+        if (pagSalvo === 'cartao' || pagSalvo === 'dinheiro' || pagSalvo === 'pix') {
+            selectPayment(pagSalvo, true);
+        } else {
+            AppState.selectedPayment = null;
+        }
 
         atualizarTaxaEntrega();
 
@@ -11305,6 +11443,8 @@
         try {
             localStorage.setItem('pizzaria_nome_cliente', obterNomeCliente());
             localStorage.setItem('pizzaria_whatsapp_cliente', formatarWhatsappBR(obterWhatsappClienteDigitos()));
+            localStorage.setItem('pizzaria_tipo_entrega', AppState.deliveryType || '');
+            localStorage.setItem('pizzaria_pagamento', AppState.selectedPayment || '');
         } catch (e) {}
 
         let endereco = '';
@@ -13491,16 +13631,9 @@ function closeLastOrdersModal() {
     let upsellBordaSelecionada = null;
     let upsellUnidadesSel = new Set(); // chaves "idDoItem|n" das pizzas que recebem a borda
 
-    // Intercept mostrarConfirmacao para exibir upsell primeiro
+    // A oferta de borda agora aparece DENTRO do carrinho (inline) e não
+    // trava mais o checkout: "Finalizar Pedido" abre a confirmação direto.
     const _mostrarConfirmacaoOriginal = mostrarConfirmacao;
-    mostrarConfirmacao = function() {
-        if (AppState.cart.length === 0) {
-            showToast('Carrinho vazio!', 'error');
-            return;
-        }
-        abrirUpsellBorda();
-    };
-    window.mostrarConfirmacao = mostrarConfirmacao;
 
     // Pizzas do pedido que ainda podem receber borda (combos já trazem borda grátis)
     function upsellPizzaElegivel(i) {
@@ -16212,6 +16345,8 @@ function closeLastOrdersModal() {
             if (!AppState.cart.some(ehPizzaItem)) return false; // só bebida/outros itens: não tem pizza pra turbinar
             return !pedidoJaTemBorda();
         }
+        // A oferta de borda aparece dentro do carrinho (inline): o checkout
+        // não abre mais o modal — vai direto para a confirmação.
         mostrarConfirmacao = function () {
             if (AppState.cart.length === 0) {
                 showToast('Carrinho vazio!', 'error');
@@ -16219,8 +16354,7 @@ function closeLastOrdersModal() {
             }
             editMode = false;
             esconderAtalhos();
-            if (deveMostrarUpsellBorda()) abrirUpsellBorda();
-            else _mostrarConfirmacaoOriginal();
+            _mostrarConfirmacaoOriginal();
         };
         window.mostrarConfirmacao = mostrarConfirmacao;
 
