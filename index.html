@@ -5267,8 +5267,10 @@
             margin-bottom: 12px;
         }
         .upsell-inline-title { font-weight: 800; font-size: 13px; color: var(--primary); margin-bottom: 4px; }
-        .upsell-inline-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
-        .upsell-inline-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .upsell-inline-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; }
+        .upsell-inline-nome { flex: 1; min-width: 0; }
+        .upsell-inline-nome strong { display: block; font-size: 12px; color: var(--text-muted, #ccc); font-weight: 700; }
+        .upsell-inline-nome span { display: block; font-size: 13px; line-height: 1.35; }
         .upsell-inline-row select {
             background: #2a2a2a;
             color: #fff;
@@ -5290,7 +5292,7 @@
 
         .last-orders-btn {
             position: fixed;
-            bottom: calc(160px + var(--safe-bottom));
+            bottom: calc(190px + var(--safe-bottom));
             right: calc(20px + var(--safe-right));
             height: 52px;
             padding: 0 18px;
@@ -10815,9 +10817,13 @@
         var elegiveis = AppState.cart.filter(function(i) { return upsellPizzaElegivel(i); });
         if (elegiveis.length === 0) { box.innerHTML = ''; return; }
         var html = '<div class="upsell-inline"><div class="upsell-inline-title"><i class="fas fa-cheese"></i> Quer borda recheada?</div>';
-        elegiveis.forEach(function(item) {
-            var nomeCurto = String(item.nome || '').replace(/ \(.*$/, '');
-            html += '<div class="upsell-inline-row"><span>' + Utils.escapeHtml(nomeCurto) + '</span><select onchange="aplicarBordaInline(\'' + item.id + '\', this.value)"><option value="">Sem borda</option>' +
+        elegiveis.forEach(function(item, idx) {
+            var nome = (item.flavors && item.flavors.length)
+                ? item.flavors.join(' + ')
+                : String(item.nome || '').replace(/ \(.*$/, '');
+            var rotulo = 'Pizza ' + (idx + 1) + (item.tamanho ? ' · ' + item.tamanho : '');
+            if (item.qty > 1) rotulo += ' (' + item.qty + 'x)';
+            html += '<div class="upsell-inline-row"><div class="upsell-inline-nome"><strong>' + Utils.escapeHtml(rotulo) + '</strong><span>' + Utils.escapeHtml(nome) + '</span></div><select onchange="aplicarBordaInline(\'' + item.id + '\', this.value)"><option value="">Sem borda</option>' +
                 BORDAS.filter(function(b) { return b.preco > 0; }).map(function(b) {
                     return '<option value="' + b.id + '">' + b.nome.replace('Borda de ', '') + ' +' + Utils.formatCurrency(b.preco) + '</option>';
                 }).join('') + '</select></div>';
