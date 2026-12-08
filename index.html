@@ -4286,6 +4286,53 @@
             margin-left: 5px;
         }
         
+        /* Seletor de quadra (taxa de entrega) */
+        .quadra-box {
+            background: var(--bg);
+            padding: 25px;
+            border-radius: 16px;
+            margin: 25px 0;
+            text-align: left;
+            border: 2px solid var(--surface-light);
+        }
+        
+        .quadra-box label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 700;
+            color: var(--text);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .quadra-box label i { color: var(--primary); font-size: 18px; }
+        
+        .quadra-box select {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--surface-light);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            -webkit-appearance: none;
+        }
+        
+        .quadra-box select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .quadra-box small {
+            display: block;
+            margin-top: 10px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        
         /* Payment Section */
         .payment-box {
             background: var(--bg);
@@ -7976,7 +8023,7 @@
             
             <div class="delivery-info-box" id="deliveryInfoBox">
                 <i class="fas fa-motorcycle"></i>
-                <p>Taxa de entrega: De acordo com sua quadra. Consulte um de nossos atendentes.</p>
+                <p id="deliveryInfoTexto">Taxa de entrega: De acordo com sua quadra. Consulte um de nossos atendentes.</p>
             </div>
             
             <div class="endereco-box" id="enderecoBox">
@@ -7985,8 +8032,19 @@
                     Endereço de Entrega
                     <span class="endereco-obrigatorio">*</span>
                 </label>
-                <input type="text" id="enderecoEntrega" placeholder="Ex: Rua das Flores, 123, Apto 45 - Bairro Centro" required autocomplete="street-address">
+                <input type="text" id="enderecoEntrega" placeholder="Ex: Rua das Flores, 123, Apto 45 - Bairro Centro" required autocomplete="street-address" oninput="aoDigitarEnderecoEntrega()">
                 <small>Informe rua, número, complemento e bairro para entrega</small>
+            </div>
+            
+            <div class="quadra-box" id="quadraBox" style="display:none;">
+                <label for="quadraEntrega">
+                    <i class="fas fa-map"></i>
+                    Sua quadra
+                </label>
+                <select id="quadraEntrega" onchange="selecionarQuadraEntrega(this.value)">
+                    <option value="">Selecione sua quadra…</option>
+                </select>
+                <small>Escolha a quadra para ver a taxa de entrega na hora. Se a sua quadra não estiver na lista, escolha "Outra / não sei" — a taxa é combinada no WhatsApp.</small>
             </div>
             
             <div class="payment-box">
@@ -8243,6 +8301,42 @@
         });
 
     // ==========================================
+    // TAXAS DE ENTREGA POR QUADRA (config.json)
+    // A tabela fica no arquivo config.json, compartilhado com o
+    // PDV (o dono edita em Configurações → Taxas de Entrega e
+    // publica no Selo10). Se o fetch falhar, vale a cópia embutida
+    // abaixo (mesma tabela); se tudo falhar, o checkout continua
+    // funcionando e mostra "A consultar", como antes.
+    // ==========================================
+    var TAXAS_ENTREGA_FALLBACK = {"taxasEntrega":[{"area":"Q 101","valor":4},{"area":"Q 102","valor":4},{"area":"Q 103","valor":4},{"area":"Q 105","valor":6},{"area":"Q 200","valor":6},{"area":"Q 202","valor":4},{"area":"Q 204","valor":4},{"area":"Q 205","valor":4},{"area":"Q 206","valor":4},{"area":"Q 300","valor":6},{"area":"Q 401","valor":4},{"area":"Q 402","valor":6},{"area":"Q 403","valor":4},{"area":"Q 404","valor":4},{"area":"Q 405","valor":4},{"area":"Q 600","valor":6},{"area":"Q 601","valor":6},{"area":"Q 602","valor":6},{"area":"Q 604","valor":6},{"area":"Q 605","valor":6},{"area":"Q 801","valor":7},{"area":"Q 802","valor":7},{"area":"Q 803","valor":7},{"area":"Q 804","valor":6},{"area":"Riacho Fundo II","valor":6},{"area":"Samambaia","valor":9},{"area":"Riacho Fundo","valor":15},{"area":"Taguatinga","valor":20},{"area":"Ceilândia","valor":22},{"area":"Núcleo Bandeirante","valor":22},{"area":"Gama","valor":22},{"area":"Santa Maria","valor":22}],"taxaPadrao":null};
+    var TAXAS_ENTREGA = { taxas: [], taxaPadrao: null };
+
+    function normalizarTaxasEntrega(dados) {
+        if (!dados || !Array.isArray(dados.taxasEntrega)) return null;
+        var linhas = dados.taxasEntrega.filter(function(l){
+            return l && typeof l.area === 'string' && l.area.trim() && typeof l.valor === 'number' && !isNaN(l.valor) && l.valor >= 0;
+        }).map(function(l){ return { area: l.area.trim(), valor: l.valor }; });
+        if (!linhas.length) return null;
+        return { taxas: linhas, taxaPadrao: (typeof dados.taxaPadrao === 'number' && dados.taxaPadrao >= 0) ? dados.taxaPadrao : null };
+    }
+
+    function aplicarTaxasEntrega(dados) {
+        var norm = normalizarTaxasEntrega(dados);
+        if (norm) TAXAS_ENTREGA = norm;
+    }
+
+    // Começa com a cópia embutida (o checkout nunca fica sem tabela)
+    // e tenta atualizar com o config.json publicado.
+    aplicarTaxasEntrega(TAXAS_ENTREGA_FALLBACK);
+    fetch('config.json')
+        .then(function (resposta) {
+            if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+            return resposta.json();
+        })
+        .then(function (dados) { aplicarTaxasEntrega(dados); preencherSeletorQuadra(); })
+        .catch(function (erro) { console.warn('Taxas de entrega: usando tabela embutida (config.json não carregou):', erro); });
+
+    // ==========================================
     // ESTADO DA APLICAÇÃO
     // ==========================================
     const AppState = {
@@ -8253,6 +8347,8 @@
         favorites: JSON.parse(localStorage.getItem('pizzaria_favorites') || '[]'),
         selectedPayment: null,
         totalPedido: 0,
+        taxaEntrega: null,
+        quadraEntrega: '',
         deliveryType: null,
         cupomAplicado: null,
         multiFlavorsState: {
@@ -10609,7 +10705,7 @@
 
     function calcularTroco() {
         const valorPago = parseFloat(document.getElementById('valorPago').value) || 0;
-        const troco = valorPago - AppState.totalPedido;
+        const troco = valorPago - totalComTaxa();
         
         const trocoInfo = document.getElementById('trocoInfo');
         if (troco > 0) {
@@ -10640,18 +10736,155 @@
         const pickupInfo = document.getElementById('pickupInfo');
         const deliveryInfoBox = document.getElementById('deliveryInfoBox');
         const enderecoBox = document.getElementById('enderecoBox');
+        const quadraBox = document.getElementById('quadraBox');
         
         if (type === 'pickup') {
             pickupInfo.classList.add('show');
             deliveryInfoBox.style.display = 'none';
             enderecoBox.style.display = 'none';
+            if (quadraBox) quadraBox.style.display = 'none';
             showToast('📦 Retirada no local selecionada');
         } else {
             pickupInfo.classList.remove('show');
             deliveryInfoBox.style.display = 'flex';
             enderecoBox.style.display = 'block';
+            if (quadraBox) quadraBox.style.display = 'block';
             setTimeout(() => document.getElementById('enderecoEntrega').focus(), 100);
         }
+        atualizarTaxaEntrega();
+    }
+
+    // ==========================================
+    // TAXA DE ENTREGA POR QUADRA
+    // Quando o cliente digita o endereço ou escolhe a quadra, a taxa
+    // é encontrada na tabela (config.json) e somada no total.
+    // Sem correspondência, a taxa fica "a combinar" e o pedido segue
+    // como antes ("A consultar").
+    // ==========================================
+    var _subtotalItensPedido = 0;
+    var _descontoCupomHtml = '';
+
+    function totalComTaxa() {
+        return AppState.totalPedido + (AppState.taxaEntrega || 0);
+    }
+
+    function normalizarTextoSemAcento(s) {
+        return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function buscarTaxaPorArea(area) {
+        var alvo = normalizarTextoSemAcento(area);
+        var achada = (TAXAS_ENTREGA.taxas || []).find(function(l){ return normalizarTextoSemAcento(l.area) === alvo; });
+        return achada ? achada.valor : null;
+    }
+
+    function detectarQuadraDoEndereco(endereco) {
+        var texto = String(endereco || '');
+        // 1) Quadra com número: "Q 205", "Quadra 205", "Qd 205", "Q205"
+        var m = texto.match(/\b(?:quadra|qd\.?|q)\s*0*(\d{1,3})\b/i);
+        if (m) {
+            var area = 'Q ' + m[1];
+            if (buscarTaxaPorArea(area) !== null) return area;
+            return null;
+        }
+        // 2) Área vizinha pelo nome (a mais comprida primeiro, para
+        // "Riacho Fundo II" ganhar de "Riacho Fundo")
+        var textoNorm = normalizarTextoSemAcento(texto);
+        var nomes = (TAXAS_ENTREGA.taxas || [])
+            .map(function(l){ return l.area; })
+            .filter(function(a){ return !/^q \d+$/i.test(a); })
+            .sort(function(a, b){ return b.length - a.length; });
+        for (var i = 0; i < nomes.length; i++) {
+            if (textoNorm.indexOf(normalizarTextoSemAcento(nomes[i])) !== -1) return nomes[i];
+        }
+        return null;
+    }
+
+    function preencherSeletorQuadra() {
+        var sel = document.getElementById('quadraEntrega');
+        if (!sel) return;
+        var atual = sel.value;
+        var html = '<option value="">Selecione sua quadra…</option>';
+        (TAXAS_ENTREGA.taxas || []).forEach(function(l){
+            html += '<option value="' + l.area.replace(/"/g, '&quot;') + '">' + l.area + ' — R$ ' + Number(l.valor).toFixed(2).replace('.', ',') + '</option>';
+        });
+        html += '<option value="outra">Outra / não sei</option>';
+        sel.innerHTML = html;
+        if (atual) sel.value = atual;
+    }
+
+    function selecionarQuadraEntrega(valor) {
+        atualizarTaxaEntrega();
+    }
+
+    function aoDigitarEnderecoEntrega() {
+        atualizarTaxaEntrega();
+    }
+
+    function atualizarTaxaEntrega() {
+        if (AppState.deliveryType !== 'delivery') {
+            AppState.taxaEntrega = null;
+            AppState.quadraEntrega = '';
+            renderResumoTotais();
+            atualizarCaixaTaxa();
+            return;
+        }
+        var sel = document.getElementById('quadraEntrega');
+        var escolha = sel ? sel.value : '';
+        if (escolha && escolha !== 'outra') {
+            AppState.quadraEntrega = escolha;
+            AppState.taxaEntrega = buscarTaxaPorArea(escolha);
+        } else if (escolha === 'outra') {
+            AppState.quadraEntrega = 'Outra';
+            AppState.taxaEntrega = null;
+        } else {
+            var end = (document.getElementById('enderecoEntrega') || {}).value || '';
+            var det = detectarQuadraDoEndereco(end);
+            if (det) {
+                AppState.quadraEntrega = det;
+                AppState.taxaEntrega = buscarTaxaPorArea(det);
+                if (sel) sel.value = det;
+            } else {
+                AppState.quadraEntrega = '';
+                AppState.taxaEntrega = null;
+            }
+        }
+        renderResumoTotais();
+        atualizarCaixaTaxa();
+    }
+
+    function atualizarCaixaTaxa() {
+        var p = document.getElementById('deliveryInfoTexto');
+        if (!p) return;
+        if (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) {
+            p.textContent = 'Taxa de entrega (' + AppState.quadraEntrega + '): ' + Utils.formatCurrency(AppState.taxaEntrega) + ' — já somada no total do pedido.';
+        } else {
+            p.textContent = 'Taxa de entrega: De acordo com sua quadra. Consulte um de nossos atendentes.';
+        }
+    }
+
+    function htmlTotaisPedido() {
+        var html = '<div style="font-weight:400;">Subtotal dos itens: ' + Utils.formatCurrency(_subtotalItensPedido) + '</div>';
+        if (_descontoCupomHtml) html += _descontoCupomHtml;
+        if (AppState.deliveryType === 'delivery') {
+            if (AppState.taxaEntrega) {
+                html += '<div>Taxa de entrega (' + AppState.quadraEntrega + '): ' + Utils.formatCurrency(AppState.taxaEntrega) + '</div>';
+            } else {
+                html += '<div>Taxa de entrega: a combinar no WhatsApp</div>';
+            }
+        } else if (AppState.deliveryType === 'pickup') {
+            html += '<div>Retirada no local: sem taxa</div>';
+        } else {
+            html += '<div style="font-size:13px;color:var(--text-muted);">Escolha Entrega ou Retirada para ver a taxa.</div>';
+        }
+        html += '<div style="margin-top:6px;font-size:18px;">Total: ' + Utils.formatCurrency(totalComTaxa()) + '</div>';
+        return html;
+    }
+
+    function renderResumoTotais() {
+        var div = document.getElementById('pedidoTotais');
+        if (!div) return;
+        div.innerHTML = htmlTotaisPedido();
     }
 
     // ==========================================
@@ -10725,6 +10958,8 @@
             `;
         });
         
+        _subtotalItensPedido = AppState.totalPedido;
+        _descontoCupomHtml = '';
         let descontoHtml = '';
         if (CONFIG.cupomAtivo && AppState.cupomAplicado) {
             const desconto = AppState.totalPedido * CONFIG.cupomDesconto;
@@ -10734,13 +10969,12 @@
                     <i class="fas fa-ticket-alt"></i> Cupom ${CONFIG.cupomCodigo}: -${Utils.formatCurrency(desconto)}
                 </div>
             `;
+            _descontoCupomHtml = descontoHtml;
         }
         
         html += `
-            <div class="pedido-total">
-                Total dos itens: ${Utils.formatCurrency(AppState.totalPedido)}
-                ${descontoHtml}
-                <small>* Taxa de entrega não incluída - consultar atendente</small>
+            <div class="pedido-total" id="pedidoTotais">
+                ${htmlTotaisPedido()}
             </div>
         `;
         
@@ -10770,13 +11004,22 @@
         
         const enderecoSalvo = localStorage.getItem('pizzaria_endereco_entrega') || '';
         document.getElementById('enderecoEntrega').value = enderecoSalvo;
+
+        // Taxa de entrega: recomeça a cada abertura da confirmação
+        AppState.taxaEntrega = null;
+        AppState.quadraEntrega = '';
+        preencherSeletorQuadra();
+        var selQuadraEntrega = document.getElementById('quadraEntrega');
+        if (selQuadraEntrega) selQuadraEntrega.value = '';
         
         AppState.selectedPayment = null;
         document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('selected'));
         document.getElementById('trocoBox').classList.remove('show');
         document.getElementById('valorPago').value = '';
         document.getElementById('trocoInfo').textContent = '';
-        
+
+        atualizarTaxaEntrega();
+
         document.getElementById('confirmacaoOverlay').classList.add('active');
         document.body.style.overflow = 'hidden';
     }
@@ -10846,7 +11089,7 @@
         
         if (AppState.selectedPayment === 'dinheiro') {
             const valorPago = parseFloat(document.getElementById('valorPago').value) || 0;
-            if (valorPago > 0 && valorPago < AppState.totalPedido) {
+            if (valorPago > 0 && valorPago < totalComTaxa()) {
                 showToast('❌ Valor insuficiente para o pagamento!', 'error');
                 return;
             }
@@ -10976,14 +11219,15 @@
             .join(' | ');
         return {
             itens: itens,
-            total: AppState.totalPedido,
+            total: totalComTaxa(),
             cliente: {
                 nome: '',
                 telefone: '',
                 endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
             },
             pagamento: AppState.selectedPayment || 'dinheiro',
-            taxa: 0,
+            taxa: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
+            quadra: AppState.quadraEntrega || '',
             obs: obsTexto,
             origem: 'selo10',
             data: new Date().toISOString()
@@ -11003,11 +11247,12 @@
                 pagamento: payload.pagamento,
                 itens: payload.itens,
                 subtotal: AppState.totalPedido,
-                total: AppState.totalPedido,
+                total: payload.total,
                 status: 'novo',
                 origem: 'selo10',
                 cliente: payload.cliente,
-                taxa: 0,
+                taxa: payload.taxa,
+                quadra: payload.quadra || '',
                 obs: payload.obs
             };
             firebase.database().ref('pedidos').push(registro)
@@ -11095,7 +11340,8 @@
             end: AppState.deliveryType === 'delivery' ? (endereco || '') : '',
             pag: AppState.selectedPayment || 'dinheiro',
             vp: (AppState.selectedPayment === 'dinheiro' && valorPagoInput) ? (parseFloat(valorPagoInput.value) || 0) : 0,
-            tot: AppState.totalPedido,
+            tot: totalComTaxa(),
+            tx: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
             cup: (CONFIG.cupomAtivo && AppState.cupomAplicado) ? CONFIG.cupomCodigo : '',
             sel: stampCodes || [],
             itens: itens
@@ -11205,7 +11451,12 @@
         mensagem += `*💰 Subtotal:* ${Utils.formatCurrency(AppState.totalPedido)}%0A`;
         
         if (AppState.deliveryType === 'delivery') {
-            mensagem += `*🚚 Taxa de entrega:* A consultar%0A`;
+            if (AppState.taxaEntrega) {
+                mensagem += `*🚚 Taxa de entrega (${AppState.quadraEntrega}):* ${Utils.formatCurrency(AppState.taxaEntrega)}%0A`;
+                mensagem += `*💰 Total:* ${Utils.formatCurrency(totalComTaxa())}%0A`;
+            } else {
+                mensagem += `*🚚 Taxa de entrega:* A consultar%0A`;
+            }
         } else {
             mensagem += `*📦 Retirada:* Sem taxa%0A`;
         }
@@ -11246,7 +11497,7 @@
             const valorPago = parseFloat(document.getElementById('valorPago').value) || 0;
             if (valorPago > 0) {
                 mensagem += `*Valor pago:* ${Utils.formatCurrency(valorPago)}%0A`;
-                const troco = valorPago - AppState.totalPedido;
+                const troco = valorPago - totalComTaxa();
                 if (troco > 0) {
                     mensagem += `*Troco:* ${Utils.formatCurrency(troco)}%0A`;
                 }
@@ -12708,7 +12959,12 @@ function closeLastOrdersModal() {
         mensagem += `*💰 Subtotal:* ${Utils.formatCurrency(AppState.totalPedido)}%0A`;
 
         if (AppState.deliveryType === 'delivery') {
-            mensagem += `*🚚 Taxa de entrega:* A consultar%0A`;
+            if (AppState.taxaEntrega) {
+                mensagem += `*🚚 Taxa de entrega (${AppState.quadraEntrega}):* ${Utils.formatCurrency(AppState.taxaEntrega)}%0A`;
+                mensagem += `*💰 Total:* ${Utils.formatCurrency(totalComTaxa())}%0A`;
+            } else {
+                mensagem += `*🚚 Taxa de entrega:* A consultar%0A`;
+            }
         } else {
             mensagem += `*📦 Retirada:* Sem taxa%0A`;
         }
@@ -12749,7 +13005,7 @@ function closeLastOrdersModal() {
             const valorPago = parseFloat(document.getElementById('valorPago').value) || 0;
             if (valorPago > 0) {
                 mensagem += `*Valor pago:* ${Utils.formatCurrency(valorPago)}%0A`;
-                const troco = valorPago - AppState.totalPedido;
+                const troco = valorPago - totalComTaxa();
                 if (troco > 0) {
                     mensagem += `*Troco:* ${Utils.formatCurrency(troco)}%0A`;
                 }
