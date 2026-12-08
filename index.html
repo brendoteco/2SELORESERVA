@@ -4332,7 +4332,72 @@
             color: var(--text-muted);
             font-size: 13px;
         }
-        
+
+        /* Opção de entrega bloqueada (área além do limite de km) */
+        .delivery-toggle-option.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .btn-confirmar:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Dados do cliente (nome e WhatsApp) */
+        .dados-cliente-box {
+            background: var(--bg);
+            padding: 25px;
+            border-radius: 16px;
+            margin: 25px 0;
+            text-align: left;
+            border: 2px solid var(--surface-light);
+        }
+
+        .dados-cliente-box label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: 700;
+            color: var(--text);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dados-cliente-box label i { color: var(--primary); font-size: 18px; }
+
+        .dados-cliente-box input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--surface-light);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+        }
+
+        .dados-cliente-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .dados-cliente-box input.campo-erro {
+            border-color: var(--danger);
+        }
+
+        .campo-erro-msg {
+            display: none;
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .campo-erro-msg.show { display: block; }
+
         /* Payment Section */
         .payment-box {
             background: var(--bg);
@@ -8075,6 +8140,23 @@
                 </div>
             </div>
 
+            <div class="dados-cliente-box" id="dadosClienteBox">
+                <label for="nomeCliente">
+                    <i class="fas fa-user"></i>
+                    Seu nome
+                    <span class="endereco-obrigatorio">*</span>
+                </label>
+                <input type="text" id="nomeCliente" placeholder="Ex: Maria Silva" autocomplete="name" oninput="limparErroCliente('nome')">
+                <div class="campo-erro-msg" id="erroNomeCliente">Informe seu nome.</div>
+                <label for="whatsappCliente" style="margin-top:14px;">
+                    <i class="fab fa-whatsapp"></i>
+                    Seu WhatsApp (com DDD)
+                    <span class="endereco-obrigatorio">*</span>
+                </label>
+                <input type="tel" id="whatsappCliente" placeholder="(61) 99999-9999" autocomplete="tel" inputmode="numeric" oninput="mascararWhatsappCliente(this);limparErroCliente('tel')">
+                <div class="campo-erro-msg" id="erroWhatsappCliente">Informe um WhatsApp válido com DDD (ao menos 10 dígitos).</div>
+            </div>
+
             <!-- ==========================================
                  CHECKBOX POSTOU NO INSTAGRAM
                  ========================================== -->
@@ -8091,7 +8173,7 @@
                 </label>
             </div>
             
-            <button class="btn-confirmar" onclick="enviarPedidoWhatsApp()">
+            <button class="btn-confirmar" id="btnEnviarPedido" onclick="enviarPedidoWhatsApp()">
                 <i class="fab fa-whatsapp"></i> Enviar para WhatsApp
             </button>
             <button class="btn-editar-pedido" onclick="editarPedido()">
@@ -8308,16 +8390,20 @@
     // abaixo (mesma tabela); se tudo falhar, o checkout continua
     // funcionando e mostra "A consultar", como antes.
     // ==========================================
-    var TAXAS_ENTREGA_FALLBACK = {"taxasEntrega":[{"area":"Q 101","valor":4},{"area":"Q 102","valor":4},{"area":"Q 103","valor":4},{"area":"Q 105","valor":6},{"area":"Q 200","valor":6},{"area":"Q 202","valor":4},{"area":"Q 204","valor":4},{"area":"Q 205","valor":4},{"area":"Q 206","valor":4},{"area":"Q 300","valor":6},{"area":"Q 401","valor":4},{"area":"Q 402","valor":6},{"area":"Q 403","valor":4},{"area":"Q 404","valor":4},{"area":"Q 405","valor":4},{"area":"Q 600","valor":6},{"area":"Q 601","valor":6},{"area":"Q 602","valor":6},{"area":"Q 604","valor":6},{"area":"Q 605","valor":6},{"area":"Q 801","valor":7},{"area":"Q 802","valor":7},{"area":"Q 803","valor":7},{"area":"Q 804","valor":6},{"area":"Riacho Fundo II","valor":6},{"area":"Samambaia","valor":9},{"area":"Riacho Fundo","valor":15},{"area":"Taguatinga","valor":20},{"area":"Ceilândia","valor":22},{"area":"Núcleo Bandeirante","valor":22},{"area":"Gama","valor":22},{"area":"Santa Maria","valor":22}],"taxaPadrao":null};
-    var TAXAS_ENTREGA = { taxas: [], taxaPadrao: null };
+    var TAXAS_ENTREGA_FALLBACK = {"distanciaMaximaKm":20,"taxasEntrega":[{"area":"Q 101","valor":4.0,"distanciaKm":1.0},{"area":"Q 102","valor":4.0,"distanciaKm":0.9},{"area":"Q 103","valor":4.0,"distanciaKm":0.5},{"area":"Q 105","valor":6.0,"distanciaKm":1.3},{"area":"Q 200","valor":6.0,"distanciaKm":1.3},{"area":"Q 202","valor":4.0,"distanciaKm":0.8},{"area":"Q 204","valor":4.0,"distanciaKm":0.4},{"area":"Q 205","valor":4.0,"distanciaKm":0.2},{"area":"Q 206","valor":4.0,"distanciaKm":0.5},{"area":"Q 300","valor":6.0,"distanciaKm":1.2},{"area":"Q 401","valor":4.0,"distanciaKm":1.0},{"area":"Q 402","valor":6.0,"distanciaKm":1.3},{"area":"Q 403","valor":4.0,"distanciaKm":0.5},{"area":"Q 404","valor":4.0,"distanciaKm":0.9},{"area":"Q 405","valor":4.0,"distanciaKm":0.8},{"area":"Q 600","valor":6.0,"distanciaKm":1.5},{"area":"Q 601","valor":6.0,"distanciaKm":1.6},{"area":"Q 602","valor":6.0,"distanciaKm":1.3},{"area":"Q 604","valor":6.0,"distanciaKm":1.3},{"area":"Q 605","valor":6.0,"distanciaKm":1.1},{"area":"Q 801","valor":7.0,"distanciaKm":2.1},{"area":"Q 802","valor":7.0,"distanciaKm":2.3},{"area":"Q 803","valor":7.0,"distanciaKm":2.2},{"area":"Q 804","valor":6.0,"distanciaKm":1.7},{"area":"Riacho Fundo II","valor":6.0,"distanciaKm":1.8},{"area":"Samambaia","valor":9.0,"distanciaKm":4.1},{"area":"Riacho Fundo","valor":15.0,"distanciaKm":5.8},{"area":"Taguatinga","valor":20.0,"distanciaKm":8.2},{"area":"Ceilândia","valor":22.0,"distanciaKm":10.8},{"area":"Núcleo Bandeirante","valor":22.0,"distanciaKm":11.2},{"area":"Gama","valor":22.0,"distanciaKm":12.2},{"area":"Santa Maria","valor":22.0,"distanciaKm":13.5}],"taxaPadrao":null};
+    var TAXAS_ENTREGA = { taxas: [], taxaPadrao: null, distanciaMaximaKm: null };
 
     function normalizarTaxasEntrega(dados) {
         if (!dados || !Array.isArray(dados.taxasEntrega)) return null;
         var linhas = dados.taxasEntrega.filter(function(l){
             return l && typeof l.area === 'string' && l.area.trim() && typeof l.valor === 'number' && !isNaN(l.valor) && l.valor >= 0;
-        }).map(function(l){ return { area: l.area.trim(), valor: l.valor }; });
+        }).map(function(l){
+            var dist = (typeof l.distanciaKm === 'number' && !isNaN(l.distanciaKm) && l.distanciaKm >= 0) ? Math.round(l.distanciaKm * 10) / 10 : null;
+            return { area: l.area.trim(), valor: l.valor, distanciaKm: dist };
+        });
         if (!linhas.length) return null;
-        return { taxas: linhas, taxaPadrao: (typeof dados.taxaPadrao === 'number' && dados.taxaPadrao >= 0) ? dados.taxaPadrao : null };
+        var limite = (typeof dados.distanciaMaximaKm === 'number' && !isNaN(dados.distanciaMaximaKm) && dados.distanciaMaximaKm > 0) ? dados.distanciaMaximaKm : null;
+        return { taxas: linhas, taxaPadrao: (typeof dados.taxaPadrao === 'number' && dados.taxaPadrao >= 0) ? dados.taxaPadrao : null, distanciaMaximaKm: limite };
     }
 
     function aplicarTaxasEntrega(dados) {
@@ -8349,6 +8435,7 @@
         totalPedido: 0,
         taxaEntrega: null,
         quadraEntrega: '',
+        entregaForaDoLimite: false,
         deliveryType: null,
         cupomAplicado: null,
         multiFlavorsState: {
@@ -10724,6 +10811,10 @@
     // ENTREGA/RETIRADA
     // ==========================================
     function selectDeliveryType(type) {
+        if (type === 'delivery' && AppState.entregaForaDoLimite) {
+            showToast('⚠️ ' + mensagemForaDoLimite() + ' Escolha Retirada ou outra quadra.', 'error');
+            return;
+        }
         AppState.deliveryType = type;
         
         document.querySelectorAll('.delivery-toggle-option').forEach(el => {
@@ -10772,10 +10863,59 @@
         return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     }
 
-    function buscarTaxaPorArea(area) {
+    function buscarLinhaTaxa(area) {
         var alvo = normalizarTextoSemAcento(area);
-        var achada = (TAXAS_ENTREGA.taxas || []).find(function(l){ return normalizarTextoSemAcento(l.area) === alvo; });
-        return achada ? achada.valor : null;
+        return (TAXAS_ENTREGA.taxas || []).find(function(l){ return normalizarTextoSemAcento(l.area) === alvo; }) || null;
+    }
+
+    function buscarTaxaPorArea(area) {
+        var linha = buscarLinhaTaxa(area);
+        return linha ? linha.valor : null;
+    }
+
+    // Limite de distância de entrega (km), definido pelo dono em
+    // Configurações → Taxas de Entrega (padrão 20 km). Sem limite
+    // conhecido (config.json não carregou), nada é bloqueado.
+    function limiteDistanciaKm() {
+        var v = TAXAS_ENTREGA.distanciaMaximaKm;
+        return (typeof v === 'number' && !isNaN(v) && v > 0) ? v : null;
+    }
+
+    function formatarKm(km) {
+        return Number(km).toFixed(1).replace('.', ',') + ' km';
+    }
+
+    // Devolve { distancia, limite } quando a área está além do limite
+    // de entrega, ou null quando está dentro (ou sem dados para saber).
+    function areaForaDoLimite(area) {
+        var linha = buscarLinhaTaxa(area);
+        var limite = limiteDistanciaKm();
+        if (!linha || linha.distanciaKm == null || limite == null) return null;
+        return (linha.distanciaKm > limite) ? { distancia: linha.distanciaKm, limite: limite } : null;
+    }
+
+    function mensagemForaDoLimite() {
+        var fora = AppState.quadraEntrega ? areaForaDoLimite(AppState.quadraEntrega) : null;
+        var limite = fora ? fora.limite : limiteDistanciaKm();
+        return 'Não entregamos nessa região (limite de ' + (limite != null ? formatarKm(limite) : 'entrega') + '). Retirada disponível.';
+    }
+
+    function atualizarToggleEntrega() {
+        var opt = document.querySelector('.delivery-toggle-option[data-type="delivery"]');
+        if (!opt) return;
+        if (AppState.entregaForaDoLimite) {
+            opt.classList.add('disabled');
+            opt.setAttribute('aria-disabled', 'true');
+        } else {
+            opt.classList.remove('disabled');
+            opt.removeAttribute('aria-disabled');
+        }
+    }
+
+    function atualizarBotaoEnviar() {
+        var btn = document.getElementById('btnEnviarPedido');
+        if (!btn) return;
+        btn.disabled = (AppState.deliveryType === 'delivery' && AppState.entregaForaDoLimite);
     }
 
     function detectarQuadraDoEndereco(endereco) {
@@ -10806,7 +10946,8 @@
         var atual = sel.value;
         var html = '<option value="">Selecione sua quadra…</option>';
         (TAXAS_ENTREGA.taxas || []).forEach(function(l){
-            html += '<option value="' + l.area.replace(/"/g, '&quot;') + '">' + l.area + ' — R$ ' + Number(l.valor).toFixed(2).replace('.', ',') + '</option>';
+            var fora = areaForaDoLimite(l.area);
+            html += '<option value="' + l.area.replace(/"/g, '&quot;') + '">' + l.area + ' — R$ ' + Number(l.valor).toFixed(2).replace('.', ',') + (fora ? ' (fora do limite de ' + formatarKm(fora.limite) + ')' : '') + '</option>';
         });
         html += '<option value="outra">Outra / não sei</option>';
         sel.innerHTML = html;
@@ -10822,11 +10963,14 @@
     }
 
     function atualizarTaxaEntrega() {
+        AppState.entregaForaDoLimite = false;
         if (AppState.deliveryType !== 'delivery') {
             AppState.taxaEntrega = null;
             AppState.quadraEntrega = '';
             renderResumoTotais();
             atualizarCaixaTaxa();
+            atualizarToggleEntrega();
+            atualizarBotaoEnviar();
             return;
         }
         var sel = document.getElementById('quadraEntrega');
@@ -10849,14 +10993,27 @@
                 AppState.taxaEntrega = null;
             }
         }
+        // Limite de distância: área além do limite não tem entrega —
+        // só Retirada. A taxa não é somada nesse caso.
+        if (AppState.quadraEntrega && AppState.quadraEntrega !== 'Outra') {
+            var fora = areaForaDoLimite(AppState.quadraEntrega);
+            if (fora) {
+                AppState.entregaForaDoLimite = true;
+                AppState.taxaEntrega = null;
+            }
+        }
         renderResumoTotais();
         atualizarCaixaTaxa();
+        atualizarToggleEntrega();
+        atualizarBotaoEnviar();
     }
 
     function atualizarCaixaTaxa() {
         var p = document.getElementById('deliveryInfoTexto');
         if (!p) return;
-        if (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) {
+        if (AppState.deliveryType === 'delivery' && AppState.entregaForaDoLimite) {
+            p.textContent = mensagemForaDoLimite();
+        } else if (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) {
             p.textContent = 'Taxa de entrega (' + AppState.quadraEntrega + '): ' + Utils.formatCurrency(AppState.taxaEntrega) + ' — já somada no total do pedido.';
         } else {
             p.textContent = 'Taxa de entrega: De acordo com sua quadra. Consulte um de nossos atendentes.';
@@ -10867,7 +11024,9 @@
         var html = '<div style="font-weight:400;">Subtotal dos itens: ' + Utils.formatCurrency(_subtotalItensPedido) + '</div>';
         if (_descontoCupomHtml) html += _descontoCupomHtml;
         if (AppState.deliveryType === 'delivery') {
-            if (AppState.taxaEntrega) {
+            if (AppState.entregaForaDoLimite) {
+                html += '<div style="color:var(--danger);font-weight:700;">⚠️ ' + mensagemForaDoLimite() + '</div>';
+            } else if (AppState.taxaEntrega) {
                 html += '<div>Taxa de entrega (' + AppState.quadraEntrega + '): ' + Utils.formatCurrency(AppState.taxaEntrega) + '</div>';
             } else {
                 html += '<div>Taxa de entrega: a combinar no WhatsApp</div>';
@@ -10885,6 +11044,71 @@
         var div = document.getElementById('pedidoTotais');
         if (!div) return;
         div.innerHTML = htmlTotaisPedido();
+    }
+
+    // ==========================================
+    // DADOS DO CLIENTE (nome e WhatsApp)
+    // O pedido principal agora pede nome e WhatsApp (obrigatórios),
+    // para a mensagem chegar identificando o cliente. O fluxo de
+    // agendamento já tem os próprios campos (agdNome/agdTel) e não
+    // usa estes aqui.
+    // ==========================================
+    function obterNomeCliente() {
+        var el = document.getElementById('nomeCliente');
+        return el ? el.value.trim() : '';
+    }
+
+    function obterWhatsappClienteDigitos() {
+        var el = document.getElementById('whatsappCliente');
+        return el ? el.value.replace(/\D/g, '') : '';
+    }
+
+    function formatarWhatsappBR(digitos) {
+        var d = String(digitos || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 2) return d.length ? '(' + d : '';
+        if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+        if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+        return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    }
+
+    function mascararWhatsappCliente(input) {
+        if (!input) return;
+        input.value = formatarWhatsappBR(input.value);
+    }
+
+    function mostrarErroCliente(qual, mostrar) {
+        var input = document.getElementById(qual === 'nome' ? 'nomeCliente' : 'whatsappCliente');
+        var msg = document.getElementById(qual === 'nome' ? 'erroNomeCliente' : 'erroWhatsappCliente');
+        if (input) input.classList.toggle('campo-erro', !!mostrar);
+        if (msg) msg.classList.toggle('show', !!mostrar);
+    }
+
+    function limparErroCliente(qual) {
+        mostrarErroCliente(qual, false);
+    }
+
+    function validarDadosCliente() {
+        var ok = true;
+        var nome = obterNomeCliente();
+        var dig = obterWhatsappClienteDigitos();
+        if (!nome) {
+            mostrarErroCliente('nome', true);
+            ok = false;
+        } else {
+            mostrarErroCliente('nome', false);
+        }
+        if (dig.length < 10) {
+            mostrarErroCliente('tel', true);
+            ok = false;
+        } else {
+            mostrarErroCliente('tel', false);
+        }
+        if (!ok) {
+            showToast('❌ Informe seu nome e WhatsApp para enviar o pedido!', 'error');
+            var alvo = !nome ? document.getElementById('nomeCliente') : document.getElementById('whatsappCliente');
+            if (alvo) alvo.focus();
+        }
+        return ok;
     }
 
     // ==========================================
@@ -11004,10 +11228,19 @@
         
         const enderecoSalvo = localStorage.getItem('pizzaria_endereco_entrega') || '';
         document.getElementById('enderecoEntrega').value = enderecoSalvo;
+        var nomeSalvo = localStorage.getItem('pizzaria_nome_cliente') || '';
+        var telSalvo = localStorage.getItem('pizzaria_whatsapp_cliente') || '';
+        var inputNomeCliente = document.getElementById('nomeCliente');
+        if (inputNomeCliente) inputNomeCliente.value = nomeSalvo;
+        var inputTelCliente = document.getElementById('whatsappCliente');
+        if (inputTelCliente) inputTelCliente.value = telSalvo;
+        mostrarErroCliente('nome', false);
+        mostrarErroCliente('tel', false);
 
         // Taxa de entrega: recomeça a cada abertura da confirmação
         AppState.taxaEntrega = null;
         AppState.quadraEntrega = '';
+        AppState.entregaForaDoLimite = false;
         preencherSeletorQuadra();
         var selQuadraEntrega = document.getElementById('quadraEntrega');
         if (selQuadraEntrega) selQuadraEntrega.value = '';
@@ -11062,7 +11295,18 @@
             showToast('❌ Selecione Entrega ou Retirada!', 'error');
             return;
         }
-        
+
+        if (AppState.deliveryType === 'delivery' && AppState.entregaForaDoLimite) {
+            showToast('❌ ' + mensagemForaDoLimite(), 'error');
+            return;
+        }
+
+        if (!validarDadosCliente()) return;
+        try {
+            localStorage.setItem('pizzaria_nome_cliente', obterNomeCliente());
+            localStorage.setItem('pizzaria_whatsapp_cliente', formatarWhatsappBR(obterWhatsappClienteDigitos()));
+        } catch (e) {}
+
         let endereco = '';
         
         if (AppState.deliveryType === 'delivery') {
@@ -11221,8 +11465,8 @@
             itens: itens,
             total: totalComTaxa(),
             cliente: {
-                nome: '',
-                telefone: '',
+                nome: obterNomeCliente(),
+                telefone: formatarWhatsappBR(obterWhatsappClienteDigitos()),
                 endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
             },
             pagamento: AppState.selectedPayment || 'dinheiro',
@@ -11342,6 +11586,8 @@
             vp: (AppState.selectedPayment === 'dinheiro' && valorPagoInput) ? (parseFloat(valorPagoInput.value) || 0) : 0,
             tot: totalComTaxa(),
             tx: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
+            nm: obterNomeCliente(),
+            tl: obterWhatsappClienteDigitos(),
             cup: (CONFIG.cupomAtivo && AppState.cupomAplicado) ? CONFIG.cupomCodigo : '',
             sel: stampCodes || [],
             itens: itens
@@ -11391,6 +11637,10 @@
         let mensagem = `🍕 *${CONFIG.nome}*%0A%0A`;
         mensagem += `*NOVO PEDIDO ONLINE*%0A`;
         mensagem += `📅 ${new Date().toLocaleString('pt-BR')}%0A%0A`;
+        var nomeCliMsg = obterNomeCliente();
+        var telCliMsg = formatarWhatsappBR(obterWhatsappClienteDigitos());
+        if (nomeCliMsg) mensagem += `👤 *Cliente:* ${encodeURIComponent(nomeCliMsg)}%0A`;
+        if (telCliMsg) mensagem += `📱 *WhatsApp:* ${encodeURIComponent(telCliMsg)}%0A`;
         
         if (AppState.deliveryType === 'pickup') {
             mensagem += `*📦 RETIRADA NO LOCAL*%0A`;
@@ -12899,6 +13149,10 @@ function closeLastOrdersModal() {
         let mensagem = `🍕 *${CONFIG.nome}*%0A%0A`;
         mensagem += `*NOVO PEDIDO ONLINE*%0A`;
         mensagem += `📅 ${new Date().toLocaleString('pt-BR')}%0A%0A`;
+        var nomeCliMsg = obterNomeCliente();
+        var telCliMsg = formatarWhatsappBR(obterWhatsappClienteDigitos());
+        if (nomeCliMsg) mensagem += `👤 *Cliente:* ${encodeURIComponent(nomeCliMsg)}%0A`;
+        if (telCliMsg) mensagem += `📱 *WhatsApp:* ${encodeURIComponent(telCliMsg)}%0A`;
 
         if (AppState.deliveryType === 'pickup') {
             mensagem += `*📦 RETIRADA NO LOCAL*%0A`;
