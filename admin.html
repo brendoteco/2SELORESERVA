@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin do Cardápio — Pizza Perfect</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --primary-dark: #E85A04;
+            --accent: #F1C40F;
+            --success: #27AE60;
+            --danger: #E74C3C;
+            --bg: #0F0F0F;
+            --surface: #1A1A1A;
+            --surface-light: #252525;
+            --text: #FFFFFF;
+            --text-muted: #B0B0B0;
+            --radius: 14px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding-bottom: 110px;
+        }
+        header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%);
+            border-bottom: 2px solid var(--primary);
+            padding: 18px 16px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        header h1 { font-size: 20px; font-weight: 800; }
+        header h1 span { color: var(--primary); }
+        header p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        main { max-width: 720px; margin: 0 auto; padding: 16px; }
+        section {
+            background: var(--surface);
+            border: 1px solid #2a2a2a;
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        h3 { font-size: 15px; font-weight: 700; margin: 18px 0 10px; color: var(--primary); }
+        h3:first-child { margin-top: 0; }
+        label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .5px; }
+        label:first-child { margin-top: 0; }
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #333;
+            border-radius: 10px;
+            background: var(--surface-light);
+            color: var(--text);
+            font-size: 15px;
+            font-family: 'Poppins', sans-serif;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        textarea { min-height: 64px; resize: vertical; }
+        .row { display: flex; gap: 10px; }
+        .row > div { flex: 1; min-width: 0; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 14px 20px; border: none; border-radius: 12px;
+            font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: all .15s ease; text-decoration: none;
+            touch-action: manipulation; width: 100%;
+        }
+        .btn:active { transform: scale(.98); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 20px rgba(255,107,53,.4); }
+        .btn-secondary { background: var(--surface-light); color: var(--text); border: 2px solid #333; }
+        .btn-danger { background: rgba(231,76,60,.15); color: #ff8a7a; border: 2px solid rgba(231,76,60,.5); }
+        .btn-small { width: auto; padding: 10px 16px; font-size: 13px; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .aviso {
+            background: rgba(241,196,15,.1);
+            border: 2px solid rgba(241,196,15,.5);
+            border-radius: 12px; padding: 12px 14px;
+            font-size: 13px; color: #fde68a; line-height: 1.6;
+        }
+        .aviso strong { color: var(--accent); }
+        #status {
+            display: none;
+            border-radius: 12px; padding: 14px 16px;
+            font-size: 14px; font-weight: 600; line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        #status.ok { display: block; background: rgba(39,174,96,.15); border: 2px solid var(--success); color: #a9f0c6; }
+        #status.erro { display: block; background: rgba(231,76,60,.15); border: 2px solid var(--danger); color: #ffb3ab; }
+        #status.info { display: block; background: rgba(255,107,53,.12); border: 2px solid var(--primary); color: #ffd9c7; }
+        #status small { display: block; font-weight: 400; margin-top: 4px; opacity: .9; }
+        details { font-size: 14px; }
+        details summary {
+            cursor: pointer; font-weight: 700; color: var(--primary);
+            padding: 4px 0; font-size: 15px;
+        }
+        details ol { margin: 12px 0 4px 20px; line-height: 1.9; }
+        details ol li { margin-bottom: 6px; }
+        details code {
+            background: var(--surface-light); border: 1px solid #444;
+            padding: 2px 7px; border-radius: 6px; font-size: 13px;
+            word-break: break-all;
+        }
+        .item-card {
+            background: var(--surface-light);
+            border: 2px solid #333;
+            border-radius: var(--radius);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        .item-top { display: flex; gap: 12px; align-items: flex-start; }
+        .item-top img {
+            width: 74px; height: 74px; object-fit: cover;
+            border-radius: 10px; flex-shrink: 0; background: #000;
+            border: 1px solid #444;
+        }
+        .item-top .item-nome { flex: 1; min-width: 0; }
+        .item-top .item-nome input { font-weight: 700; }
+        .item-id { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        .check-linha { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+        .check-linha input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; }
+        .check-linha span { font-size: 14px; font-weight: 600; }
+        .foto-linha { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+        .foto-linha select { flex: 1; min-width: 0; }
+        .foto-linha label {
+            flex-shrink: 0; margin: 0; padding: 11px 14px;
+            background: var(--surface); border: 2px solid var(--primary);
+            color: var(--primary); border-radius: 10px; font-size: 13px;
+            cursor: pointer; text-transform: none; letter-spacing: 0;
+        }
+        .foto-linha input[type="file"] { display: none; }
+        .foto-status { font-size: 12px; color: var(--text-muted); margin-top: 4px; min-height: 16px; }
+        .vazio { text-align: center; color: var(--text-muted); padding: 24px 10px; font-size: 14px; }
+        .barra-salvar {
+            position: fixed; left: 0; right: 0; bottom: 0;
+            background: rgba(15,15,15,.97);
+            border-top: 2px solid var(--primary);
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+            z-index: 200;
+        }
+        .barra-salvar .dentro { max-width: 720px; margin: 0 auto; }
+        #alteracoes { font-size: 12px; text-align: center; margin-bottom: 8px; color: var(--accent); min-height: 16px; font-weight: 600; }
+        .barra-salvar .botoes { display: flex; gap: 10px; }
+        .barra-salvar .btn { flex: 1; }
+        .barra-salvar .btn-secondary { flex: 0 0 auto; }
+        .link-site { display: block; text-align: center; margin-top: 16px; color: var(--primary); font-size: 14px; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🍕 Admin do Cardápio — <span>Pizza Perfect</span></h1>
+        <p>Edite preços, fotos e sabores sem mexer em código</p>
+    </header>
+
+    <main>
+        <div id="status"></div>
+
+        <section>
+            <h2>⚙️ Configuração</h2>
+            <div class="aviso">
+                ⚠️ Esta página é pública (qualquer pessoa pode abrir o endereço), mas <strong>só funciona com o token do GitHub salvo neste navegador</strong>. O token fica guardado só no seu aparelho e nunca é enviado para nenhum outro lugar além do GitHub.
+            </div>
+            <div class="row">
+                <div>
+                    <label for="cfgOwner">Dono do repositório</label>
+                    <input type="text" id="cfgOwner" value="brendoteco" autocomplete="off">
+                </div>
+                <div>
+                    <label for="cfgRepo">Repositório</label>
+                    <input type="text" id="cfgRepo" value="Selo10" autocomplete="off">
+                </div>
+                <div>
+                    <label for="cfgBranch">Branch</label>
+                    <input type="text" id="cfgBranch" value="main" autocomplete="off">
+                </div>
+            </div>
+            <label for="cfgToken">Token do GitHub</label>
+            <div class="row">
+                <div>
+                    <input type="password" id="cfgToken" placeholder="Cole o token aqui (começa com github_pat_...)" autocomplete="off">
+                </div>
+                <button class="btn btn-secondary btn-small" id="btnMostrarToken" type="button" style="align-self: flex-end;">👁️ Mostrar</button>
+            </div>
+            <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-primary" id="btnCarregar" type="button" style="flex: 1;">📥 Carregar cardápio</button>
+                <button class="btn btn-danger btn-small" id="btnApagarToken" type="button">Apagar token</button>
+            </div>
+        </section>
+
+        <section>
+            <details id="ajudaToken">
+                <summary>🔑 Como criar o token do GitHub (só precisa fazer 1 vez)</summary>
+                <ol>
+                    <li>Abra o GitHub e entre na sua conta (<strong>brendoteco</strong>).</li>
+                    <li>No canto superior direito, clique na sua <strong>foto de perfil</strong> → <strong>Settings</strong>.</li>
+                    <li>No menu da esquerda, lá embaixo, clique em <strong>Developer settings</strong>.</li>
+                    <li>Clique em <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong>.</li>
+                    <li>Clique em <strong>Generate new token</strong> e dê um nome, por exemplo: <code>admin-cardapio</code>.</li>
+                    <li>Em <strong>Repository access</strong>, escolha <strong>Only select repositories</strong> e selecione o repositório <code>Selo10</code>.</li>
+                    <li>Em <strong>Permissions</strong> → <strong>Repository permissions</strong>, abra <strong>Contents</strong> e escolha <strong>Read and write</strong>.</li>
+                    <li>Clique em <strong>Generate token</strong> e <strong>copie o token</strong> (ele começa com <code>github_pat_</code>). Ele só aparece uma vez!</li>
+                    <li>Cole o token no campo acima e clique em <strong>Carregar cardápio</strong>. Pronto — o token fica salvo neste navegador e você não precisa colar de novo.</li>
+                </ol>
+            </details>
+        </section>
+
+        <section id="secaoCardapio">
+            <h2>📋 Cardápio</h2>
+            <div id="listaCardapio">
+                <div class="vazio">Clique em <strong>Carregar cardápio</strong> para começar a editar.</div>
+            </div>
+        </section>
+
+        <a class="link-site" id="linkSite" href="https://brendoteco.github.io/Selo10/" target="_blank" rel="noopener">🌐 Ver o site da pizzaria</a>
+    </main>
+
+    <div class="barra-salvar">
+        <div class="dentro">
+            <div id="alteracoes"></div>
+            <div class="botoes">
+                <button class="btn btn-secondary" id="btnRecarregar" type="button">↻ Recarregar</button>
+                <button class="btn btn-primary" id="btnSalvar" type="button" disabled>💾 Salvar cardápio</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var LS_OWNER = 'pp_admin_owner';
+        var LS_REPO = 'pp_admin_repo';
+        var LS_BRANCH = 'pp_admin_branch';
+        var LS_TOKEN = 'pp_admin_token';
+
+        var CATEGORIAS = [
+            { id: 'pizzas', nome: '🍕 Pizzas Tradicionais' },
+            { id: 'chef', nome: '👨‍🍳 Pizzas Chef' },
+            { id: 'doces', nome: '🍫 Doces' },
+            { id: 'bebidas', nome: '🥤 Bebidas' }
+        ];
+
+        var itens = [];
+        var shaArquivo = null;
+        var imagensDisponiveis = [];
+        var sujo = false;
+
+        var elStatus = document.getElementById('status');
+        var elLista = document.getElementById('listaCardapio');
+        var elAlteracoes = document.getElementById('alteracoes');
+        var elSalvar = document.getElementById('btnSalvar');
+
+        // ---------- Utilidades ----------
+
+        function mostrarStatus(tipo, titulo, detalhe) {
+            elStatus.className = tipo;
+            elStatus.innerHTML = titulo + (detalhe ? '<small>' + detalhe + '</small>' : '');
+            elStatus.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function limparStatus() {
+            elStatus.className = '';
+            elStatus.innerHTML = '';
+        }
+
+        function b64ParaTexto(b64) {
+            var limpo = b64.replace(/\s/g, '');
+            var bin = atob(limpo);
+            var bytes = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function textoParaB64(texto) {
+            var bytes = new TextEncoder().encode(texto);
+            var bin = '';
+            bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+            return btoa(bin);
+        }
+
+        function marcarSujo() {
+            sujo = true;
+            elAlteracoes.textContent = '⚠️ Você tem alterações não salvas.';
+            elSalvar.disabled = false;
+        }
+
+        function marcarLimpo() {
+            sujo = false;
+            elAlteracoes.textContent = '';
+            elSalvar.disabled = true;
+        }
+
+        function cfg() {
+            return {
+                owner: document.getElementById('cfgOwner').value.trim(),
+                repo: document.getElementById('cfgRepo').value.trim(),
+                branch: document.getElementById('cfgBranch').value.trim() || 'main',
+                token: document.getElementById('cfgToken').value.trim()
+            };
+        }
+
+        function salvarCfgLocal() {
+            var c = cfg();
+            try {
+                localStorage.setItem(LS_OWNER, c.owner);
+                localStorage.setItem(LS_REPO, c.repo);
+                localStorage.setItem(LS_BRANCH, c.branch);
+                if (c.token) localStorage.setItem(LS_TOKEN, c.token);
+            } catch (e) {}
+        }
+
+        function apiGitHub(caminho, metodo, corpo) {
+            var c = cfg();
+            var url = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + caminho + '?ref=' + encodeURIComponent(c.branch);
+            var opcoes = {
+                method: metodo || 'GET',
+                headers: {
+                    'Accept': 'application/vnd.github+json',
+                    'Authorization': 'Bearer ' + c.token
+                }
+            };
+            if (corpo) opcoes.body = JSON.stringify(corpo);
+            return fetch(url, opcoes);
+        }
+
+        function erroLegivel(resposta, padrao) {
+            if (resposta.status === 401) return 'Token inválido ou expirado. Cole um token novo no campo acima e tente de novo.';
+            if (resposta.status === 403) return 'Sem permissão. Confira se o token foi criado só para o repositório Selo10 e com a permissão Contents: Read and write.';
+            if (resposta.status === 404) return 'Arquivo ou repositório não encontrado. Confira o dono, o repositório e a branch na configuração.';
+            if (resposta.status === 409) return 'Conflito: o cardápio mudou no GitHub depois que você carregou. Clique em Recarregar e tente de novo.';
+            if (resposta.status === 422) return 'O GitHub recusou os dados. Confira os campos e tente de novo.';
+            return padrao + ' (erro ' + resposta.status + ')';
+        }
+
+        // ---------- Carregar ----------
+
+        function carregarCardapio() {
+            var c = cfg();
+            if (!c.owner || !c.repo) { mostrarStatus('erro', '❌ Preencha o dono e o repositório.'); return; }
+            if (!c.token) { mostrarStatus('erro', '❌ Cole o token do GitHub para continuar.', 'Veja o passo a passo "Como criar o token do GitHub" acima.'); return; }
+
+            salvarCfgLocal();
+            mostrarStatus('info', '⏳ Carregando o cardápio do GitHub...');
+            elSalvar.disabled = true;
+
+            apiGitHub('cardapio.json', 'GET')
+                .then(function (res) {
+                    if (!res.ok) throw { status: res.status, msg: erroLegivel(res, 'Não foi possível carregar o cardápio.') };
+                    return res.json();
+                })
+                .then(function (dados) {
+                    shaArquivo = dados.sha;
+                    itens = JSON.parse(b64ParaTexto(dados.content));
+                    return carregarImagens();
+                })
+                .then(function () {
+                    marcarLimpo();
+                    renderizar();
+                    mostrarStatus('ok', '✅ Cardápio carregado! (' + itens.length + ' itens)', 'Edite os campos abaixo e clique em "Salvar cardápio" quando terminar.');
+                })
+                .catch(function (e) {
+                    if (e && e.status) { mostrarStatus('erro', '❌ ' + e.msg); }
+                    else { mostrarStatus('erro', '❌ Falha de conexão com o GitHub.', 'Confira sua internet e tente de novo.'); }
+                });
+        }
+
+        function carregarImagens() {
+            var listas = [];
+            return apiGitHub('imagens', 'GET')
+                .then(function (res) { return res.ok ? res.json() : []; })
+                .then(function (arr) {
+                    (arr || []).forEach(function (f) {
+                        if (f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name)) listas.push(f.path);
+                    });
+                    return apiGitHub('imagens/bebidas', 'GET');
+                })
+                .then(function (res) { return res.ok ? res.json() : []; })
+                .then(function (arr) {
+                    (arr || []).forEach(function (f) {
+                        if (f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name)) listas.push(f.path);
+                    });
+                    imagensDisponiveis = listas;
+                })
+                .catch(function () { imagensDisponiveis = []; });
+        }
+
+        // ---------- Renderizar ----------
+
+        function urlPrevia(caminho) {
+            var c = cfg();
+            return 'https://raw.githubusercontent.com/' + c.owner + '/' + c.repo + '/' + c.branch + '/' + caminho;
+        }
+
+        function opcoesImagem(valorAtual) {
+            var html = '';
+            var grupos = { 'imagens': [], 'imagens/bebidas': [] };
+            imagensDisponiveis.forEach(function (p) {
+                var pasta = p.indexOf('imagens/bebidas/') === 0 ? 'imagens/bebidas' : 'imagens';
+                grupos[pasta].push(p);
+            });
+            if (valorAtual && imagensDisponiveis.indexOf(valorAtual) === -1) {
+                html += '<option value="' + valorAtual + '" selected>' + valorAtual + ' (atual)</option>';
+            }
+            if (grupos['imagens'].length) {
+                html += '<optgroup label="Pizzas">';
+                grupos['imagens'].forEach(function (p) {
+                    html += '<option value="' + p + '"' + (p === valorAtual ? ' selected' : '') + '>' + p.replace('imagens/', '') + '</option>';
+                });
+                html += '</optgroup>';
+            }
+            if (grupos['imagens/bebidas'].length) {
+                html += '<optgroup label="Bebidas">';
+                grupos['imagens/bebidas'].forEach(function (p) {
+                    html += '<option value="' + p + '"' + (p === valorAtual ? ' selected' : '') + '>' + p.replace('imagens/bebidas/', '') + '</option>';
+                });
+                html += '</optgroup>';
+            }
+            return html;
+        }
+
+        function renderizar() {
+            elLista.innerHTML = '';
+            CATEGORIAS.forEach(function (cat) {
+                var h = document.createElement('h3');
+                h.textContent = cat.nome;
+                elLista.appendChild(h);
+
+                var doGrupo = itens.filter(function (i) { return i.categoria === cat.id; });
+                if (!doGrupo.length) {
+                    var v = document.createElement('div');
+                    v.className = 'vazio';
+                    v.textContent = 'Nenhum item nesta categoria.';
+                    elLista.appendChild(v);
+                }
+                doGrupo.forEach(function (item) {
+                    elLista.appendChild(criarCardItem(item));
+                });
+
+                var btnAdd = document.createElement('button');
+                btnAdd.className = 'btn btn-secondary';
+                btnAdd.type = 'button';
+                btnAdd.textContent = '＋ Adicionar item em ' + cat.nome;
+                btnAdd.addEventListener('click', function () { adicionarItem(cat.id); });
+                elLista.appendChild(btnAdd);
+            });
+        }
+
+        function criarCardItem(item) {
+            var card = document.createElement('div');
+            card.className = 'item-card';
+            card.id = 'item-' + item.id;
+
+            // Topo: foto + nome
+            var topo = document.createElement('div');
+            topo.className = 'item-top';
+            var img = document.createElement('img');
+            img.src = urlPrevia(item.imagem);
+            img.alt = item.nome;
+            img.onerror = function () { this.style.visibility = 'hidden'; };
+            var nomeWrap = document.createElement('div');
+            nomeWrap.className = 'item-nome';
+            var inputNome = document.createElement('input');
+            inputNome.type = 'text';
+            inputNome.value = item.nome || '';
+            inputNome.placeholder = 'Nome do item';
+            inputNome.setAttribute('aria-label', 'Nome');
+            inputNome.addEventListener('input', function () { item.nome = inputNome.value; marcarSujo(); });
+            var idEl = document.createElement('div');
+            idEl.className = 'item-id';
+            idEl.textContent = 'ID ' + item.id;
+            nomeWrap.appendChild(inputNome);
+            nomeWrap.appendChild(idEl);
+            topo.appendChild(img);
+            topo.appendChild(nomeWrap);
+            card.appendChild(topo);
+
+            // Descrição
+            var lblDesc = document.createElement('label');
+            lblDesc.textContent = 'Descrição';
+            var inputDesc = document.createElement('textarea');
+            inputDesc.value = item.descricao || '';
+            inputDesc.placeholder = 'Ingredientes e detalhes';
+            inputDesc.addEventListener('input', function () { item.descricao = inputDesc.value; marcarSujo(); });
+            card.appendChild(lblDesc);
+            card.appendChild(inputDesc);
+
+            // Preços
+            var rowPrecos = document.createElement('div');
+            rowPrecos.className = 'row';
+            var divMedia = document.createElement('div');
+            var lblMedia = document.createElement('label');
+            lblMedia.textContent = 'Preço Média (R$)';
+            var inputPreco = document.createElement('input');
+            inputPreco.type = 'number';
+            inputPreco.step = '0.01';
+            inputPreco.min = '0';
+            inputPreco.inputMode = 'decimal';
+            inputPreco.value = (item.preco != null) ? item.preco : '';
+            inputPreco.addEventListener('input', function () { item.preco = parseFloat(inputPreco.value) || 0; marcarSujo(); });
+            divMedia.appendChild(lblMedia);
+            divMedia.appendChild(inputPreco);
+            rowPrecos.appendChild(divMedia);
+
+            var divGrande = document.createElement('div');
+            divGrande.className = 'campo-grande';
+            var lblGrande = document.createElement('label');
+            lblGrande.textContent = 'Preço Grande (R$)';
+            var inputGrande = document.createElement('input');
+            inputGrande.type = 'number';
+            inputGrande.step = '0.01';
+            inputGrande.min = '0';
+            inputGrande.inputMode = 'decimal';
+            inputGrande.value = (item.precoGrande != null) ? item.precoGrande : '';
+            inputGrande.addEventListener('input', function () { item.precoGrande = parseFloat(inputGrande.value); marcarSujo(); });
+            divGrande.appendChild(lblGrande);
+            divGrande.appendChild(inputGrande);
+            rowPrecos.appendChild(divGrande);
+            card.appendChild(rowPrecos);
+
+            // Categoria
+            var lblCat = document.createElement('label');
+            lblCat.textContent = 'Categoria';
+            var selCat = document.createElement('select');
+            CATEGORIAS.forEach(function (cat) {
+                var opt = document.createElement('option');
+                opt.value = cat.id;
+                opt.textContent = cat.nome;
+                if (cat.id === item.categoria) opt.selected = true;
+                selCat.appendChild(opt);
+            });
+            selCat.addEventListener('change', function () {
+                item.categoria = selCat.value;
+                divGrande.style.display = (item.categoria === 'bebidas') ? 'none' : '';
+                marcarSujo();
+            });
+            card.appendChild(lblCat);
+            card.appendChild(selCat);
+            if (item.categoria === 'bebidas') divGrande.style.display = 'none';
+
+            // Foto
+            var lblFoto = document.createElement('label');
+            lblFoto.textContent = 'Foto';
+            var fotoLinha = document.createElement('div');
+            fotoLinha.className = 'foto-linha';
+            var selFoto = document.createElement('select');
+            selFoto.innerHTML = opcoesImagem(item.imagem);
+            selFoto.addEventListener('change', function () {
+                item.imagem = selFoto.value;
+                img.src = urlPrevia(item.imagem);
+                img.style.visibility = 'visible';
+                marcarSujo();
+            });
+            var lblUpload = document.createElement('label');
+            lblUpload.textContent = '📷 Nova foto';
+            var inputFoto = document.createElement('input');
+            inputFoto.type = 'file';
+            inputFoto.accept = 'image/*';
+            inputFoto.addEventListener('change', function () {
+                if (inputFoto.files && inputFoto.files[0]) {
+                    enviarFoto(item, inputFoto.files[0], selFoto, img, fotoStatus);
+                }
+            });
+            lblUpload.appendChild(inputFoto);
+            fotoLinha.appendChild(selFoto);
+            fotoLinha.appendChild(lblUpload);
+            card.appendChild(lblFoto);
+            card.appendChild(fotoLinha);
+            var fotoStatus = document.createElement('div');
+            fotoStatus.className = 'foto-status';
+            card.appendChild(fotoStatus);
+
+            // Destaque
+            var checkLinha = document.createElement('div');
+            checkLinha.className = 'check-linha';
+            var check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = !!item.destaque;
+            check.addEventListener('change', function () { item.destaque = check.checked; marcarSujo(); });
+            var checkTxt = document.createElement('span');
+            checkTxt.textContent = '⭐ Destaque (aparece com selo no site)';
+            checkLinha.appendChild(check);
+            checkLinha.appendChild(checkTxt);
+            card.appendChild(checkLinha);
+
+            // Remover
+            var btnRemover = document.createElement('button');
+            btnRemover.className = 'btn btn-danger btn-small';
+            btnRemover.type = 'button';
+            btnRemover.textContent = '🗑️ Remover este item';
+            btnRemover.style.marginTop = '14px';
+            btnRemover.addEventListener('click', function () { removerItem(item); });
+            card.appendChild(btnRemover);
+
+            return card;
+        }
+
+        // ---------- Adicionar / remover ----------
+
+        function adicionarItem(categoria) {
+            var maiorId = -1;
+            itens.forEach(function (i) { if (typeof i.id === 'number' && i.id > maiorId) maiorId = i.id; });
+            var novo = {
+                id: maiorId + 1,
+                nome: 'Novo item',
+                categoria: categoria,
+                preco: 0,
+                precoGrande: categoria === 'bebidas' ? undefined : 0,
+                descricao: '',
+                imagem: 'imagens/foto-todas.jpg',
+                destaque: false
+            };
+            if (categoria === 'bebidas') delete novo.precoGrande;
+            itens.push(novo);
+            marcarSujo();
+            renderizar();
+            var el = document.getElementById('item-' + novo.id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function removerItem(item) {
+            if (!window.confirm('Remover "' + (item.nome || 'item') + '" do cardápio?')) return;
+            itens = itens.filter(function (i) { return i !== item; });
+            marcarSujo();
+            renderizar();
+        }
+
+        // ---------- Enviar foto nova ----------
+
+        function nomeArquivoSeguro(nome) {
+            return nome
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9._-]+/g, '-')
+                .replace(/-+/g, '-')
+                .replace(/^-|-$/g, '') || 'foto.jpg';
+        }
+
+        function enviarFoto(item, arquivo, selFoto, imgEl, statusEl) {
+            var c = cfg();
+            if (!c.token) { statusEl.textContent = 'Cole o token antes de enviar a foto.'; return; }
+            var pasta = (item.categoria === 'bebidas') ? 'imagens/bebidas' : 'imagens';
+            var caminho = pasta + '/' + nomeArquivoSeguro(arquivo.name);
+            statusEl.textContent = '⏳ Enviando foto...';
+
+            var leitor = new FileReader();
+            leitor.onload = function () {
+                var base64 = String(leitor.result).split(',')[1];
+                var corpo = { message: 'Adicionar foto ' + caminho + ' (via admin do cardápio)', content: base64, branch: c.branch };
+
+                // Se já existir um arquivo com esse nome, precisa do SHA para sobrescrever
+                apiGitHub(caminho, 'GET')
+                    .then(function (res) { return res.ok ? res.json() : null; })
+                    .then(function (existente) {
+                        if (existente && existente.sha) corpo.sha = existente.sha;
+                        return apiGitHub(caminho, 'PUT', corpo);
+                    })
+                    .then(function (res) {
+                        if (!res.ok) throw { status: res.status, msg: erroLegivel(res, 'Não foi possível enviar a foto.') };
+                        return res.json();
+                    })
+                    .then(function () {
+                        item.imagem = caminho;
+                        if (imagensDisponiveis.indexOf(caminho) === -1) imagensDisponiveis.push(caminho);
+                        selFoto.innerHTML = opcoesImagem(caminho);
+                        imgEl.src = urlPrevia(caminho);
+                        imgEl.style.visibility = 'visible';
+                        statusEl.textContent = '✅ Foto enviada! Lembre de clicar em "Salvar cardápio".';
+                        marcarSujo();
+                    })
+                    .catch(function (e) {
+                        statusEl.textContent = '❌ ' + (e && e.msg ? e.msg : 'Falha ao enviar a foto.');
+                    });
+            };
+            leitor.onerror = function () { statusEl.textContent = '❌ Não consegui ler essa foto. Tente outra.'; };
+            leitor.readAsDataURL(arquivo);
+        }
+
+        // ---------- Salvar ----------
+
+        function serializar() {
+            return itens.map(function (item) {
+                var preco = parseFloat(item.preco);
+                if (isNaN(preco) || preco < 0) preco = 0;
+                var saida = {
+                    id: item.id,
+                    nome: String(item.nome || '').trim(),
+                    categoria: item.categoria,
+                    preco: Math.round(preco * 100) / 100,
+                    descricao: String(item.descricao || ''),
+                    imagem: item.imagem || 'imagens/foto-todas.jpg',
+                    destaque: !!item.destaque
+                };
+                if (item.categoria !== 'bebidas') {
+                    var grande = parseFloat(item.precoGrande);
+                    if (isNaN(grande) || grande < 0) grande = preco;
+                    saida.precoGrande = Math.round(grande * 100) / 100;
+                    // Mantém a ordem dos campos igual ao arquivo original
+                    var ordenado = { id: saida.id, nome: saida.nome, categoria: saida.categoria, preco: saida.preco, precoGrande: saida.precoGrande, descricao: saida.descricao, imagem: saida.imagem, destaque: saida.destaque };
+                    return ordenado;
+                }
+                return saida;
+            });
+        }
+
+        function salvar() {
+            var c = cfg();
+            if (!shaArquivo) { mostrarStatus('erro', '❌ Carregue o cardápio antes de salvar.'); return; }
+            if (!c.token) { mostrarStatus('erro', '❌ Cole o token do GitHub para salvar.'); return; }
+
+            var texto = JSON.stringify(serializar(), null, 2) + '\n';
+            elSalvar.disabled = true;
+            elSalvar.textContent = '⏳ Salvando...';
+            mostrarStatus('info', '⏳ Salvando o cardápio no GitHub...');
+
+            apiGitHub('cardapio.json', 'PUT', {
+                message: 'Atualizar cardápio (via admin)',
+                content: textoParaB64(texto),
+                sha: shaArquivo,
+                branch: c.branch
+            })
+                .then(function (res) {
+                    if (!res.ok) throw { status: res.status, msg: erroLegivel(res, 'Não foi possível salvar o cardápio.') };
+                    return res.json();
+                })
+                .then(function (dados) {
+                    shaArquivo = dados.content.sha;
+                    marcarLimpo();
+                    mostrarStatus('ok', '✅ Salvo! O site atualiza em cerca de 1 minuto.', 'Confira em: https://' + c.owner + '.github.io/' + c.repo + '/');
+                })
+                .catch(function (e) {
+                    mostrarStatus('erro', '❌ ' + (e && e.msg ? e.msg : 'Falha de conexão com o GitHub.'));
+                })
+                .finally(function () {
+                    elSalvar.disabled = !sujo;
+                    elSalvar.textContent = '💾 Salvar cardápio';
+                });
+        }
+
+        // ---------- Inicialização ----------
+
+        document.getElementById('btnCarregar').addEventListener('click', carregarCardapio);
+        document.getElementById('btnSalvar').addEventListener('click', salvar);
+        document.getElementById('btnRecarregar').addEventListener('click', function () {
+            if (sujo && !window.confirm('Você tem alterações não salvas. Recarregar e perder as alterações?')) return;
+            carregarCardapio();
+        });
+        document.getElementById('btnApagarToken').addEventListener('click', function () {
+            if (!window.confirm('Apagar o token salvo neste navegador?')) return;
+            try { localStorage.removeItem(LS_TOKEN); } catch (e) {}
+            document.getElementById('cfgToken').value = '';
+            mostrarStatus('info', 'Token apagado deste navegador.');
+        });
+        document.getElementById('btnMostrarToken').addEventListener('click', function () {
+            var campo = document.getElementById('cfgToken');
+            var mostrando = campo.type === 'text';
+            campo.type = mostrando ? 'password' : 'text';
+            this.textContent = mostrando ? '👁️ Mostrar' : '🙈 Esconder';
+        });
+        document.getElementById('linkSite').addEventListener('click', function () {
+            var c = cfg();
+            this.href = 'https://' + c.owner + '.github.io/' + c.repo + '/';
+        });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (sujo) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        // Preenche a configuração salva (se houver)
+        try {
+            var o = localStorage.getItem(LS_OWNER);
+            var r = localStorage.getItem(LS_REPO);
+            var b = localStorage.getItem(LS_BRANCH);
+            var t = localStorage.getItem(LS_TOKEN);
+            if (o) document.getElementById('cfgOwner').value = o;
+            if (r) document.getElementById('cfgRepo').value = r;
+            if (b) document.getElementById('cfgBranch').value = b;
+            if (t) {
+                document.getElementById('cfgToken').value = t;
+                document.getElementById('ajudaToken').removeAttribute('open');
+                mostrarStatus('info', '👋 Token já salvo neste navegador. Clique em "Carregar cardápio" para começar.');
+            }
+        } catch (e) {}
+    })();
+    </script>
+</body>
+</html>
