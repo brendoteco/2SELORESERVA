@@ -339,5 +339,15 @@
     "descricao": "Refrigerante Guaraná Antarctica, 600ml.",
     "imagem": "imagens/bebidas/guarana-600ml.jpg",
     "destaque": false
+  },
+  {
+    "id": 35,
+    "nome": "Mineiro de Botas",
+    "categoria": "doces",
+    "preco": 75.9,
+    "precoGrande": 89.9,
+    "descricao": "Queijo coalho e goiabada gratinados no forno a lenha.",
+    "imagem": "imagens/foto-todas.jpg",
+    "destaque": false
   }
 ]

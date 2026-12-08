@@ -11017,6 +11017,53 @@
         }
     }
 
+    // ==========================================
+    // INTEGRAÇÃO PDV — LINK DO PEDIDO (?pedido=)
+    // Gera um link que abre o PDV com o pedido já pronto para imprimir
+    // a comanda. O pedido vai codificado em base64url (JSON compacto),
+    // sem servidor. O PDV decodifica, cria a comanda e mostra o botão
+    // "Imprimir comanda" — sem imprimir sozinho (o Bluetooth exige
+    // um toque do funcionário).
+    // ==========================================
+    function gerarLinkPedidoPDV(endereco) {
+        try {
+            const itens = AppState.cart.map(item => ({
+                id: (item.cardapioId !== undefined && item.cardapioId !== null) ? item.cardapioId : (item.id || null),
+                nome: buildItemPlainText(item),
+                qtd: item.qty || 1,
+                tamanho: item.tamanho || '',
+                preco: item.preco || 0,
+                borda: (item.borda && item.borda !== 'Sem Borda Recheada' && item.borda !== 'Sem Borda') ? item.borda : '',
+                ob: item.obs || ''
+            }));
+            const obsTexto = AppState.cart
+                .filter(i => i.obs)
+                .map(i => buildItemPlainText(i) + ' — Obs: ' + i.obs)
+                .join(' | ');
+            const payload = {
+                itens: itens,
+                total: AppState.totalPedido,
+                cliente: {
+                    nome: '',
+                    telefone: '',
+                    endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
+                },
+                pagamento: AppState.selectedPayment || 'dinheiro',
+                taxa: 0,
+                obs: obsTexto,
+                origem: 'selo10',
+                data: new Date().toISOString()
+            };
+            const json = JSON.stringify(payload);
+            const b64url = btoa(unescape(encodeURIComponent(json)))
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            return 'https://brendoteco.github.io/13IMPRIMIR2/?pedido=' + b64url;
+        } catch (e) {
+            console.error('Erro ao gerar link do pedido para o PDV:', e);
+            return '';
+        }
+    }
+
     function construirMensagemWhatsApp(endereco, stampCodes = []) {
         ncSyncGuarana();
         let mensagem = `🍕 *${CONFIG.nome}*%0A%0A`;
@@ -11137,6 +11184,13 @@
         if (codigoPedidoPDV) {
             mensagem += `%0A🔑 *CÓDIGO DO PEDIDO (mostre ao atendente):*%0A`;
             mensagem += `${encodeURIComponent(codigoPedidoPDV)}%0A`;
+        }
+
+        // Link para abrir o pedido direto no PDV e imprimir a comanda
+        const linkPedidoPDV = gerarLinkPedidoPDV(endereco);
+        if (linkPedidoPDV) {
+            mensagem += `%0A🖨️ *ABRIR NO PDV (imprimir comanda):*%0A`;
+            mensagem += `${linkPedidoPDV}%0A`;
         }
         
         mensagem += `%0A⏰ ${encodeURIComponent(CONFIG.horarioFuncionamento)}%0A`;
@@ -12633,6 +12687,13 @@ function closeLastOrdersModal() {
         if (codigoPedidoPDV2) {
             mensagem += `%0A🔑 *CÓDIGO DO PEDIDO (mostre ao atendente):*%0A`;
             mensagem += `${encodeURIComponent(codigoPedidoPDV2)}%0A`;
+        }
+
+        // Link para abrir o pedido direto no PDV e imprimir a comanda
+        const linkPedidoPDV2 = gerarLinkPedidoPDV(endereco);
+        if (linkPedidoPDV2) {
+            mensagem += `%0A🖨️ *ABRIR NO PDV (imprimir comanda):*%0A`;
+            mensagem += `${linkPedidoPDV2}%0A`;
         }
 
         mensagem += `%0A⏰ ${encodeURIComponent(CONFIG.horarioFuncionamento)}%0A`;
