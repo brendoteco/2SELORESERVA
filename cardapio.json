@@ -314,15 +314,6 @@
     "destaque": false
   },
   {
-    "id": 32,
-    "nome": "Sprite Lata",
-    "categoria": "bebidas",
-    "preco": 8,
-    "descricao": "Refrigerante Sprite lata, 350ml.",
-    "imagem": "imagens/bebidas/sprite-lata-350ml.jpg",
-    "destaque": false
-  },
-  {
     "id": 33,
     "nome": "Coca-Cola 600ml",
     "categoria": "bebidas",
