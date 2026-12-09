@@ -8452,7 +8452,39 @@
     function aplicarTaxasEntrega(dados) {
         var norm = normalizarTaxasEntrega(dados);
         if (norm) TAXAS_ENTREGA = norm;
-    }
+    }        // ---- WhatsApp, Pix, promoção e cupom (config.json) ----
+        // Os valores ficam no config.json, compartilhado com o PDV
+        // (o dono edita em Configurações → Promoções e publica no
+        // Selo10). Se o fetch falhar, valem os valores embutidos em
+        // CONFIG. Depois de aplicar, os textos da promoção são
+        // atualizados de novo.
+        function aplicarConfigLoja(dados) {
+            if (!dados || typeof dados !== 'object') return;
+            if (typeof dados.whatsappNumero === 'string' && dados.whatsappNumero.replace(/\D/g, '').length >= 10) {
+                CONFIG.whatsappNumero = dados.whatsappNumero.replace(/\D/g, '');
+            }
+            if (typeof dados.chavePix === 'string' && dados.chavePix.trim()) CONFIG.chavePix = dados.chavePix.trim();
+            if (typeof dados.nomePix === 'string' && dados.nomePix.trim()) CONFIG.nomePix = dados.nomePix.trim();
+            if (typeof dados.bancoPix === 'string' && dados.bancoPix.trim()) CONFIG.bancoPix = dados.bancoPix.trim();
+            if (typeof dados.promocaoAtiva === 'boolean') CONFIG.promocaoAtiva = dados.promocaoAtiva;
+            if (typeof dados.promocaoTexto === 'string' && dados.promocaoTexto.trim()) CONFIG.promocaoTexto = dados.promocaoTexto.trim();
+            if (typeof dados.precoTresSaboresGrande === 'number' && !isNaN(dados.precoTresSaboresGrande) && dados.precoTresSaboresGrande > 0) {
+                CONFIG.precoTresSaboresGrande = dados.precoTresSaboresGrande;
+            }
+            if (typeof dados.cupomAtivo === 'boolean') CONFIG.cupomAtivo = dados.cupomAtivo;
+            if (typeof dados.cupomCodigo === 'string' && dados.cupomCodigo.trim()) CONFIG.cupomCodigo = dados.cupomCodigo.trim().toUpperCase();
+            if (typeof dados.cupomDesconto === 'number' && !isNaN(dados.cupomDesconto) && dados.cupomDesconto > 0 && dados.cupomDesconto < 1) {
+                CONFIG.cupomDesconto = dados.cupomDesconto;
+            }
+            if (typeof applyConfig === 'function') applyConfig();
+            var banner = document.getElementById('promoBanner');
+            if (CONFIG.promocaoAtiva) {
+                if (typeof showPromotions === 'function') showPromotions();
+            } else if (banner) {
+                banner.classList.remove('show');
+            }
+        }
+
 
     // Começa com a cópia embutida (o checkout nunca fica sem tabela)
     // e tenta atualizar com o config.json publicado.
@@ -8462,7 +8494,7 @@
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
             return resposta.json();
         })
-        .then(function (dados) { aplicarTaxasEntrega(dados); preencherSeletorQuadra(); })
+        .then(function (dados) { aplicarTaxasEntrega(dados); aplicarConfigLoja(dados); preencherSeletorQuadra(); })
         .catch(function (erro) { console.warn('Taxas de entrega: usando tabela embutida (config.json não carregou):', erro); });
 
     // ==========================================
