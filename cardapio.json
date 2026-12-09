@@ -376,5 +376,15 @@
     "descricao": "Refrigerante Guaraná Antarctica, 1,5 litro.",
     "imagem": "imagens/bebidas/1000537066.jpg",
     "destaque": false
+  },
+  {
+    "id": 39,
+    "nome": "Camarão",
+    "categoria": "chef",
+    "preco": 98.9,
+    "descricao": "Mussarera , molho Pomodori pelati , camarão refogado , cream cheese  com raspas de limao siciliano.",
+    "imagem": "",
+    "destaque": false,
+    "precoGrande": 112.9
   }
 ]
