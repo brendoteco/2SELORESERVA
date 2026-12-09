@@ -8476,7 +8476,7 @@
             if (typeof dados.cupomDesconto === 'number' && !isNaN(dados.cupomDesconto) && dados.cupomDesconto > 0 && dados.cupomDesconto < 1) {
                 CONFIG.cupomDesconto = dados.cupomDesconto;
             }
-            if (typeof applyConfig === 'function') applyConfig();
+            if (Array.isArray(dados.bordasInativas)) { var inativas = {}; dados.bordasInativas.forEach(function(id){ inativas[String(id)] = true; }); for (var i = BORDAS.length - 1; i >= 0; i--) { if (BORDAS[i].id !== 'sem_borda' && inativas[BORDAS[i].id]) BORDAS.splice(i, 1); } } if (typeof applyConfig === 'function') applyConfig();
             var banner = document.getElementById('promoBanner');
             if (CONFIG.promocaoAtiva) {
                 if (typeof showPromotions === 'function') showPromotions();
