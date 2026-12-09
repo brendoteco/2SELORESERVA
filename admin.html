@@ -175,7 +175,7 @@
                 </div>
                 <div>
                     <label for="cfgRepo">Repositório</label>
-                    <input type="text" id="cfgRepo" value="Selo10" autocomplete="off">
+                    <input type="text" id="cfgRepo" value="2SELORESERVA" autocomplete="off">
                 </div>
                 <div>
                     <label for="cfgBranch">Branch</label>
@@ -204,7 +204,7 @@
                     <li>No menu da esquerda, lá embaixo, clique em <strong>Developer settings</strong>.</li>
                     <li>Clique em <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong>.</li>
                     <li>Clique em <strong>Generate new token</strong> e dê um nome, por exemplo: <code>admin-cardapio</code>.</li>
-                    <li>Em <strong>Repository access</strong>, escolha <strong>Only select repositories</strong> e selecione o repositório <code>Selo10</code>.</li>
+                    <li>Em <strong>Repository access</strong>, escolha <strong>Only select repositories</strong> e selecione o repositório <code>2SELORESERVA</code>.</li>
                     <li>Em <strong>Permissions</strong> → <strong>Repository permissions</strong>, abra <strong>Contents</strong> e escolha <strong>Read and write</strong>.</li>
                     <li>Clique em <strong>Generate token</strong> e <strong>copie o token</strong> (ele começa com <code>github_pat_</code>). Ele só aparece uma vez!</li>
                     <li>Cole o token no campo acima e clique em <strong>Carregar cardápio</strong>. Pronto — o token fica salvo neste navegador e você não precisa colar de novo.</li>
@@ -219,7 +219,7 @@
             </div>
         </section>
 
-        <a class="link-site" id="linkSite" href="https://brendoteco.github.io/Selo10/" target="_blank" rel="noopener">🌐 Ver o site da pizzaria</a>
+        <a class="link-site" id="linkSite" href="https://brendoteco.github.io/2SELORESERVA/" target="_blank" rel="noopener">🌐 Ver o site da pizzaria</a>
     </main>
 
     <div class="barra-salvar">
@@ -333,7 +333,7 @@
 
         function erroLegivel(resposta, padrao) {
             if (resposta.status === 401) return 'Token inválido ou expirado. Cole um token novo no campo acima e tente de novo.';
-            if (resposta.status === 403) return 'Sem permissão. Confira se o token foi criado só para o repositório Selo10 e com a permissão Contents: Read and write.';
+            if (resposta.status === 403) return 'Sem permissão. Confira se o token foi criado só para o repositório 2SELORESERVA e com a permissão Contents: Read and write.';
             if (resposta.status === 404) return 'Arquivo ou repositório não encontrado. Confira o dono, o repositório e a branch na configuração.';
             if (resposta.status === 409) return 'Conflito: o cardápio mudou no GitHub depois que você carregou. Clique em Recarregar e tente de novo.';
             if (resposta.status === 422) return 'O GitHub recusou os dados. Confira os campos e tente de novo.';
