@@ -341,31 +341,12 @@
     "destaque": false
   },
   {
-    "id": 35,
-    "nome": "Mineiro de Botas",
-    "categoria": "doces",
-    "preco": 75.9,
-    "descricao": "Queijo coalho e goiabada gratinados no forno a lenha.",
-    "imagem": "imagens/foto-todas.jpg",
-    "destaque": false,
-    "precoGrande": 89.9
-  },
-  {
     "id": 36,
     "nome": "Sprite 2L",
     "categoria": "bebidas",
     "preco": 16,
     "descricao": "Refrigerante Sprite, 2 litros.",
     "imagem": "imagens/bebidas/1000537067.jpg",
-    "destaque": false
-  },
-  {
-    "id": 37,
-    "nome": "Coca-Cola 1,5L",
-    "categoria": "bebidas",
-    "preco": 15,
-    "descricao": "Refrigerante Coca-Cola, 1,5 litro.",
-    "imagem": "",
     "destaque": false
   },
   {
@@ -376,15 +357,5 @@
     "descricao": "Refrigerante Guaraná Antarctica, 1,5 litro.",
     "imagem": "imagens/bebidas/1000537066.jpg",
     "destaque": false
-  },
-  {
-    "id": 40,
-    "nome": "27.Camarão",
-    "categoria": "chef",
-    "preco": 98.9,
-    "descricao": "Mussarera , molho Pomodori pelati , camarão refogado , cream cheese  com raspas de limao siciliano.",
-    "imagem": "",
-    "destaque": false,
-    "precoGrande": 112.9
   }
 ]
