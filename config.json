@@ -170,7 +170,7 @@
   "promocaoAtiva": true,
   "promocaoTexto": "🔥 Promoção do dia: Pizza Grande 3 Sabores por apenas R$ 79,90 exceto califórnia!",
   "precoTresSaboresGrande": 79.9,
-  "cupomAtivo": false,
-  "cupomCodigo": "PIZZA10",
-  "cupomDesconto": 0.1
+  "cupomAtivo": true,
+  "cupomCodigo": "PIZZA5",
+  "cupomDesconto": 0.05
 }
