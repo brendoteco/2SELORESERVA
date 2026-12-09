@@ -172,5 +172,6 @@
   "precoTresSaboresGrande": 79.9,
   "cupomAtivo": true,
   "cupomCodigo": "PIZZA5",
-  "cupomDesconto": 0.05
+  "cupomDesconto": 0.05,
+  "bordasInativas": []
 }
