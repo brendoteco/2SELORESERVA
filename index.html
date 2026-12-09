@@ -1522,6 +1522,12 @@
         
         /* Categories */
         .categories {
+            /* Fica fixa abaixo do cabeçalho ao rolar, para as abas
+               nunca sumirem atrás do banner ou do topo da página. */
+            position: sticky;
+            top: 78px;
+            z-index: 900;
+            background: var(--bg);
             display: flex;
             gap: 12px;
             overflow-x: auto;
@@ -6515,7 +6521,9 @@
             display: none;
             position: fixed;
             bottom: 0; left: 0; right: 0;
-            z-index: 9990;
+            /* Abaixo dos modais (z-index 3000+): antes cobria o botão
+               "Adicionar ao Pedido" do modal da pizza. */
+            z-index: 900;
             background: linear-gradient(135deg, #c62828 0%, #e53935 45%, #ff6b35 100%);
             padding: 0;
             animation: ncSlideUp 0.7s cubic-bezier(0.34,1.56,0.64,1) forwards;
@@ -8086,6 +8094,24 @@
         </div>
     </div>
 
+    <!-- ==========================================
+         CONFIRMAÇÃO DENTRO DO SITE (genérica)
+         Substitui a caixinha confirm() do navegador,
+         que não aparece em alguns navegadores/celulares
+         e fazia ações como remover item do carrinho
+         parecerem não responder.
+         ========================================== -->
+    <div class="confirmacao-overlay" id="confirmGenericoOverlay" role="dialog" aria-modal="true">
+        <div class="confirmacao-box" style="max-width: 380px;">
+            <h2 id="confirmGenericoTitulo" style="margin: 0 0 8px;">Confirmar</h2>
+            <p id="confirmGenericoTexto" style="margin: 0; color: var(--text-muted); line-height: 1.6;"></p>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-confirmar" id="confirmGenericoSim" style="flex: 1;">Sim</button>
+                <button class="btn-editar-pedido" id="confirmGenericoNao" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <div class="confirmacao-overlay" id="confirmacaoOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmacaoTitle">
         <div class="confirmacao-box">
             <h2 id="confirmacaoTitle"><i class="fab fa-whatsapp"></i> Confirmar Pedido</h2>
@@ -8219,6 +8245,12 @@
             <button class="btn-confirmar" id="btnEnviarPedido" onclick="enviarPedidoWhatsApp()">
                 <i class="fab fa-whatsapp"></i> Enviar para WhatsApp
             </button>
+            <div id="whatsFallback" style="display: none; margin-top: 12px; padding: 12px; border: 2px solid #25D366; border-radius: 12px; background: #f0fff4; text-align: center;">
+                <p style="margin: 0 0 10px; font-weight: 700; color: #075e54;">O WhatsApp não abriu sozinho. Toque no botão abaixo para enviar:</p>
+                <a id="whatsFallbackLink" href="#" target="_blank" rel="noopener" class="btn-confirmar" style="display: block; text-decoration: none; text-align: center;">
+                    <i class="fab fa-whatsapp"></i> Abrir WhatsApp e enviar
+                </a>
+            </div>
             <button class="btn-editar-pedido" onclick="editarPedido()">
                 <i class="fas fa-edit"></i> Editar Pedido
             </button>
@@ -8418,7 +8450,7 @@
     let cardapioVersao = '';
     let configBordasVersao = '';
         let configTaxasVersao = '';
-    const cardapioPronto = fetch('cardapio.json')
+    const cardapioPronto = fetch('cardapio.json?v=' + Date.now(), { cache: 'no-store' })
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
             return resposta.json();
@@ -8576,7 +8608,7 @@
     // Começa com a cópia embutida (o checkout nunca fica sem tabela)
     // e tenta atualizar com o config.json publicado.
     aplicarTaxasEntrega(TAXAS_ENTREGA_FALLBACK);
-    fetch('config.json')
+    fetch('config.json?v=' + Date.now(), { cache: 'no-store' })
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
             return resposta.json();
@@ -9593,13 +9625,29 @@
             const banner = document.getElementById('promoBanner');
             document.getElementById('promoText').textContent = CONFIG.promocaoTexto;
             banner.classList.add('show');
+            ajustarTopAbas();
         }
     }
 
     function closePromo() {
         document.getElementById('promoBanner').classList.remove('show');
         localStorage.setItem('promo_closed', Date.now().toString());
+        ajustarTopAbas();
     }
+
+    // Abas de categoria sempre abaixo do cabeçalho fixo e do banner
+    // de promoção (quando ele está aberto): o banner é fixo no topo
+    // e cobria as abas ao rolar, sem dar para trocar de categoria.
+    function ajustarTopAbas() {
+        var header = document.querySelector('.header');
+        var banner = document.getElementById('promoBanner');
+        var topo = header ? header.offsetHeight : 78;
+        if (banner && banner.classList.contains('show')) topo += banner.offsetHeight;
+        var cats = document.getElementById('categories');
+        if (cats) cats.style.top = topo + 'px';
+    }
+    window.addEventListener('resize', ajustarTopAbas);
+    window.addEventListener('load', function () { setTimeout(ajustarTopAbas, 300); });
 
     // ==========================================
     // HORÁRIO DE FUNCIONAMENTO
@@ -10907,31 +10955,64 @@
     }
 
     function updateQty(index, change) {
-        AppState.cart[index].qty += change;
-        if (AppState.cart[index].qty <= 0) {
-            // Se o cliente cancelar a remoção, a quantidade volta para 1
-            // em vez de deixar o item parado no carrinho com 0 e R$ 0,00.
-            if (!confirmRemoveItem(index)) {
-                AppState.cart[index].qty = 1;
-                saveCart();
-                renderCart();
-            }
+        if (!AppState.cart[index]) return;
+        if (AppState.cart[index].qty + change <= 0) {
+            // Pergunta dentro do site; se o cliente cancelar,
+            // a quantidade continua em 1.
+            confirmRemoveItem(index).then(function (confirmado) {
+                if (!confirmado) renderCart();
+            });
             return;
         }
+        AppState.cart[index].qty += change;
         saveCart();
         renderCart();
     }
 
+    // ==========================================
+    // CONFIRMAÇÃO DENTRO DO SITE
+    // A caixinha confirm() do navegador não aparece em
+    // alguns navegadores/celulares, então ações que
+    // dependiam dela pareciam não responder. Esta função
+    // mostra a pergunta dentro do site e devolve
+    // true/false quando o cliente toca num botão.
+    // ==========================================
+    function pedirConfirmacao(titulo, texto, textoBotao) {
+        return new Promise(function (resolve) {
+            var overlay = document.getElementById('confirmGenericoOverlay');
+            var btnSim = document.getElementById('confirmGenericoSim');
+            var btnNao = document.getElementById('confirmGenericoNao');
+            if (!overlay || !btnSim || !btnNao) { resolve(false); return; }
+            document.getElementById('confirmGenericoTitulo').textContent = titulo;
+            document.getElementById('confirmGenericoTexto').textContent = texto;
+            btnSim.textContent = textoBotao || 'Sim';
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            var done = function (v) {
+                overlay.classList.remove('active');
+                document.body.style.overflow = (document.getElementById('cartSidebar') && document.getElementById('cartSidebar').classList.contains('active')) ? 'hidden' : '';
+                btnSim.onclick = null;
+                btnNao.onclick = null;
+                overlay.onclick = null;
+                resolve(v);
+            };
+            btnSim.onclick = function () { done(true); };
+            btnNao.onclick = function () { done(false); };
+            overlay.onclick = function (e) { if (e.target === overlay) done(false); };
+        });
+    }
+
     function confirmRemoveItem(index) {
-        if (confirm('🗑️ Deseja remover este item do carrinho?')) {
-            const itemName = AppState.cart[index].nome;
+        return pedirConfirmacao('Remover item', 'Deseja remover este item do carrinho?', 'Sim, remover').then(function (sim) {
+            if (!sim) return false;
+            const item = AppState.cart[index];
+            const itemName = item ? item.nome : 'Item';
             AppState.cart.splice(index, 1);
             saveCart();
             renderCart();
             showToast(`❌ ${itemName.substring(0, 20)}... removido`);
             return true;
-        }
-        return false;
+        });
     }
 
     // ==========================================
@@ -10991,6 +11072,9 @@
     // PAGAMENTO
     // ==========================================
     function selectPayment(method, silencioso) {
+        // Tocar de novo na forma já escolhida não apaga o valor pago
+        // que o cliente já digitou (antes, o campo era zerado sem aviso).
+        var mudou = AppState.selectedPayment !== method;
         AppState.selectedPayment = method;
         
         document.querySelectorAll('.payment-option').forEach(el => {
@@ -11000,8 +11084,12 @@
         const trocoBox = document.getElementById('trocoBox');
         if (method === 'dinheiro') {
             trocoBox.classList.add('show');
-            document.getElementById('valorPago').value = '';
-            document.getElementById('trocoInfo').textContent = '';
+            if (mudou) {
+                document.getElementById('valorPago').value = '';
+                document.getElementById('trocoInfo').textContent = '';
+            } else {
+                calcularTroco();
+            }
             if (!silencioso) setTimeout(() => document.getElementById('valorPago').focus(), 100);
         } else {
             trocoBox.classList.remove('show');
@@ -11366,7 +11454,10 @@
             mostrarErroCliente('tel', false);
         }
         if (!ok) {
-            showToast('❌ Informe seu nome e WhatsApp para enviar o pedido!', 'error');
+            var msgFalta = (!nome && dig.length < 10) ? 'Informe seu nome e WhatsApp para enviar o pedido!'
+                : (!nome ? 'Informe seu nome para enviar o pedido!'
+                : 'Informe seu WhatsApp para enviar o pedido!');
+            showToast('❌ ' + msgFalta, 'error');
             var alvo = !nome ? document.getElementById('nomeCliente') : document.getElementById('whatsappCliente');
             if (alvo) alvo.focus();
         }
@@ -11565,6 +11656,36 @@
         showToast('🛒 Você pode adicionar mais itens ao seu pedido!');
     }
 
+    // Abre o WhatsApp de forma confiável no celular: tenta abrir nova aba
+    // e, se o navegador bloquear (o que acontece às vezes no app do
+    // WhatsApp/Instagram ou com links muito longos), tenta pelo clique
+    // de um link real. Devolve false se não conseguiu abrir.
+    function abrirWhatsApp(url) {
+        try {
+            var janela = window.open(url, '_blank');
+            if (janela) return true;
+        } catch (e) {}
+        try {
+            var a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return true;
+        } catch (e) {}
+        return false;
+    }
+
+    function mostrarFallbackWhatsApp(url) {
+        var box = document.getElementById('whatsFallback');
+        var link = document.getElementById('whatsFallbackLink');
+        if (link) link.href = url;
+        if (box) box.style.display = 'block';
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     function enviarPedidoWhatsApp() {
         if (AppState.cart.length === 0) return;
         
@@ -11667,9 +11788,10 @@
         let mensagem = construirMensagemWhatsApp(endereco, stampCodes);
 
         // INTEGRAÇÃO FIREBASE: grava o pedido no banco para o PDV
-        // imprimir sozinho. Melhor esforço, sem await: se falhar ou
-        // estiver offline, o WhatsApp continua normalmente (código
-        // PDV1- e link ?pedido=).
+        // receber e imprimir sozinho, sem depender do WhatsApp.
+        // Tenta até 3 vezes e, se a internet falhar, guarda na fila
+        // do aparelho para tentar de novo no próximo pedido. O
+        // WhatsApp continua normal (código PDV1- e link ?pedido=).
         gravarPedidoFirebase(endereco);
         
         const numeroLimpo = CONFIG.whatsappNumero.replace(/[^0-9]/g, '');
@@ -11677,20 +11799,38 @@
         const url = `https://wa.me/${numeroCompleto}?text=${mensagem}`;
         
         salvarPedidoAnalytics();
-        
-        window.open(url, '_blank');
-        
+
+        var btnEnviar = document.getElementById('btnEnviarPedido');
+        if (btnEnviar) { btnEnviar.disabled = true; btnEnviar.style.opacity = '0.6'; }
+
+        var abriu = false;
+        try {
+            abriu = abrirWhatsApp(url);
+        } catch (e) {
+            abriu = false;
+        }
+
+        if (!abriu) {
+            // Não conseguiu abrir: NÃO limpa o carrinho e mostra o botão
+            // de emergência para o cliente tocar e enviar manualmente.
+            if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.style.opacity = ''; }
+            mostrarFallbackWhatsApp(url);
+            showToast('⚠️ Não consegui abrir o WhatsApp — toque no botão verde abaixo para enviar.', 'error');
+            return;
+        }
+
         // Pedido fechado: se o cliente tinha ganhado o prêmio (Guaraná ou Pizza Grátis),
         // volta os jogos ao normal para ele poder comprar mais pizza e ganhar novos códigos/chances.
         if (typeof window.cronoResetAposFinalizarPedido === 'function') window.cronoResetAposFinalizarPedido();
         if (typeof window.pzResetAposFinalizarPedido === 'function') window.pzResetAposFinalizarPedido();
-        
+
         AppState.cart = [];
         saveCart();
         renderCart();
         fecharConfirmacao();
         toggleCart();
-        
+        if (btnEnviar) { btnEnviar.disabled = false; btnEnviar.style.opacity = ''; }
+
         showToast('🚀 Pedido enviado! Redirecionando...');
         
         // Se ganhou selos, mostrar confetes adicionais
@@ -11749,6 +11889,7 @@
                 endereco: AppState.deliveryType === 'delivery' ? (endereco || '') : (CONFIG.endereco || '')
             },
             pagamento: AppState.selectedPayment || 'dinheiro',
+            vp: (AppState.selectedPayment === 'dinheiro' && document.getElementById('valorPago')) ? (parseFloat(document.getElementById('valorPago').value) || 0) : 0,
             taxa: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
             quadra: AppState.quadraEntrega || '',
             obs: obsTexto,
@@ -11757,10 +11898,59 @@
         };
     }
 
+    // Fila local de pedidos que não conseguiram chegar ao Firebase:
+    // tenta de novo quando o próximo pedido for enviado. Assim o pedido
+    // não se perde se a internet falhar justo na hora do envio.
+    var CHAVE_PEDIDOS_PENDENTES = 'selo10_pedidos_pendentes_firebase';
+
+    function carregarPedidosPendentesFirebase() {
+        try { var l = JSON.parse(localStorage.getItem(CHAVE_PEDIDOS_PENDENTES) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    function salvarPedidosPendentesFirebase(lista) {
+        try { localStorage.setItem(CHAVE_PEDIDOS_PENDENTES, JSON.stringify(lista)); } catch (e) {}
+    }
+    function enfileirarPedidoPendenteFirebase(registro) {
+        var lista = carregarPedidosPendentesFirebase();
+        lista.push(registro);
+        salvarPedidosPendentesFirebase(lista);
+    }
+
+    function pushPedidoFirebase(registro) {
+        if (typeof firebase === 'undefined' || !firebase.database) return Promise.reject(new Error('Firebase indisponível'));
+        if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+        return firebase.database().ref('pedidos').push(registro);
+    }
+
+    // Envia com até 3 tentativas (1,5s e 4s depois, se falhar).
+    function gravarPedidoFirebaseComRetry(registro, tentativa) {
+        tentativa = tentativa || 1;
+        return pushPedidoFirebase(registro).catch(function(err) {
+            if (tentativa < 3) {
+                return new Promise(function(res) {
+                    setTimeout(function() { res(gravarPedidoFirebaseComRetry(registro, tentativa + 1)); }, tentativa === 1 ? 1500 : 4000);
+                });
+            }
+            throw err;
+        });
+    }
+
+    // Tenta enviar os pedidos que ficaram na fila, um por vez;
+    // só tira da fila quem foi enviado com sucesso.
+    function enviarPedidosPendentesFirebase() {
+        var lista = carregarPedidosPendentesFirebase();
+        if (!lista.length) return;
+        var proximo = lista[0];
+        gravarPedidoFirebaseComRetry(proximo).then(function() {
+            var atual = carregarPedidosPendentesFirebase();
+            atual.shift();
+            salvarPedidosPendentesFirebase(atual);
+            enviarPedidosPendentesFirebase();
+        }).catch(function() { /* fica na fila para a próxima vez */ });
+    }
+
     function gravarPedidoFirebase(endereco) {
         try {
-            if (typeof firebase === 'undefined' || !firebase.database) return;
-            if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(FIREBASE_CONFIG);
+            enviarPedidosPendentesFirebase();
             var payload = montarPayloadPedidoSelo10(endereco);
             var registro = {
                 id: ultimoCodigoPedidoPDV || '',
@@ -11768,6 +11958,7 @@
                 tipo: AppState.deliveryType === 'delivery' ? 'entrega' : 'retirada',
                 endereco: (AppState.deliveryType === 'delivery') ? (endereco || '') : '',
                 pagamento: payload.pagamento,
+                valorPago: payload.vp || 0,
                 itens: payload.itens,
                 subtotal: AppState.totalPedido,
                 total: payload.total,
@@ -11778,9 +11969,12 @@
                 quadra: payload.quadra || '',
                 obs: payload.obs
             };
-            firebase.database().ref('pedidos').push(registro)
+            gravarPedidoFirebaseComRetry(registro)
                 .then(function() { console.log('[Firebase] Pedido gravado para impressão automática.'); })
-                .catch(function(err) { console.warn('[Firebase] Não foi possível gravar o pedido (o WhatsApp continua normal):', err); });
+                .catch(function(err) {
+                    enfileirarPedidoPendenteFirebase(registro);
+                    console.warn('[Firebase] Pedido guardado na fila para tentar de novo (o WhatsApp continua normal):', err);
+                });
         } catch (e) {
             console.warn('[Firebase] Falha ao gravar pedido (o WhatsApp continua normal):', e);
         }
@@ -13582,8 +13776,9 @@ function closeLastOrdersModal() {
     // Modificar enviarPedidoWhatsApp para salvar no histórico
     const originalEnviarPedido = enviarPedidoWhatsApp;
     enviarPedidoWhatsApp = function() {
-        // Salvar pedido no histórico antes de enviar
-        saveOrderToHistory();
+        // Salvar pedido no histórico antes de enviar (se falhar,
+        // o envio continua normalmente).
+        try { saveOrderToHistory(); } catch (e) { console.warn('[Histórico] Não foi possível salvar o pedido:', e); }
 
         // Chamar função original
         originalEnviarPedido();
@@ -14108,10 +14303,11 @@ function closeLastOrdersModal() {
         mpAtualizarUIDesconto();
         mpAtualizarPreco(); // recalcula preço exibido
 
-        if (PromoDesconto.conquistado && (!conquistadoAntes || forcar)) {
-            // Acabou de conquistar — exibe parabéns
-            exibirParabensDesconto();
-        }
+        // O parabéns só aparece quando o desconto é de fato aplicado
+        // no carrinho (pizzaAplicarDescontoNoCarrinho): antes, ele
+        // aparecia ao atingir R$ 20 em adicionais, mas o desconto só
+        // entrava na próxima pizza — e o cliente via "desconto já
+        // aplicado" sem nenhum desconto no total.
     }
 
     // Atualiza o card de desconto dentro do Monte Sua Pizza
@@ -14223,6 +14419,8 @@ function closeLastOrdersModal() {
             PromoDesconto.conquistado = false;
             saveCart();
             renderCart();
+            // Desconto aplicado de verdade no carrinho — só agora o parabéns é verdadeiro.
+            if (typeof exibirParabensDesconto === 'function') exibirParabensDesconto();
         }
     };
 
@@ -14362,6 +14560,8 @@ function closeLastOrdersModal() {
         mpAtualizarUIDesconto();
         saveCart();
         renderCart();
+        // Desconto aplicado de verdade no carrinho — só agora o parabéns é verdadeiro.
+        if (typeof exibirParabensDesconto === 'function') exibirParabensDesconto();
     }
 
 
@@ -15782,6 +15982,12 @@ function closeLastOrdersModal() {
         .cart-item-qty-input::-webkit-outer-spin-button, .cart-item-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .cart-item-qty-input { width: 52px; height: 36px; font-size: 16px; border-radius: 10px; }
         .qtd-box.qtd-bebida { margin: 10px 0 0; padding: 10px 12px; }
+        .qtd-outra-btn {
+            background: none; border: 1px dashed var(--primary, #ff6b35); color: var(--primary, #ff6b35);
+            font-family: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer;
+            padding: 8px 10px; border-radius: 10px; white-space: nowrap; flex-shrink: 0;
+        }
+        .qtd-outra-btn:active { background: rgba(255,107,53,0.15); }
         .qtd-dica-bebida { display: block; margin-top: 8px; font-size: 12px; color: var(--text-muted, #aaa); line-height: 1.5; }
 
 
@@ -16038,12 +16244,21 @@ function closeLastOrdersModal() {
             box.querySelectorAll('button').forEach(b => {
                 b.addEventListener('click', () => {
                     const d = parseInt(b.dataset.d, 10);
-                    // Botão + : abre a escolha de uma pizza/bebida diferente (digitar o número continua valendo p/ iguais)
-                    if (d === 1 && onPlus) { onPlus(); return; }
                     input.value = clampQtd((parseInt(input.value, 10) || 1) + d);
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                 });
             });
+            // Escolher outra pizza/bebida agora é um botão próprio ("＋ Outra"):
+            // o + do contador só aumenta a quantidade, como o cliente espera.
+            if (onPlus) {
+                const btnOutra = document.createElement('button');
+                btnOutra.type = 'button';
+                btnOutra.className = 'qtd-outra-btn';
+                btnOutra.textContent = '＋ Outra';
+                btnOutra.setAttribute('aria-label', 'Escolher outra');
+                btnOutra.addEventListener('click', onPlus);
+                box.appendChild(btnOutra);
+            }
             input.addEventListener('focus', () => input.select());
             input.addEventListener('change', () => { input.value = clampQtd(input.value); });
             return box;
@@ -16103,7 +16318,7 @@ function closeLastOrdersModal() {
             const obs = document.getElementById('modalObs');
             const box = obs && obs.closest('.observation-box');
             if (box) {
-                const stp = criarStepper('qtdPizzaSimple', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Simple'));
+                const stp = criarStepper('qtdPizzaSimple', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Simple'));
                 box.parentNode.insertBefore(stp, box);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaSimple';
                 box.parentNode.insertBefore(ex, box);
@@ -16113,7 +16328,7 @@ function closeLastOrdersModal() {
             }
             const sel = document.getElementById('bebidaSelectSimple');
             if (sel) {
-                const b = criarStepper('qtdBebidaSimple', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Simple'));
+                const b = criarStepper('qtdBebidaSimple', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Simple'));
                 b.style.display = 'none';
                 sel.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaSimple';
@@ -16127,7 +16342,7 @@ function closeLastOrdersModal() {
             const obs = document.getElementById('modalObsMulti');
             const box = obs && obs.closest('.observation-box');
             if (box) {
-                const stp = criarStepper('qtdPizzaMulti', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Multi'));
+                const stp = criarStepper('qtdPizzaMulti', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Multi'));
                 box.parentNode.insertBefore(stp, box);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaMulti';
                 box.parentNode.insertBefore(ex, box);
@@ -16137,7 +16352,7 @@ function closeLastOrdersModal() {
             }
             const sel = document.getElementById('bebidaSelectMulti');
             if (sel) {
-                const b = criarStepper('qtdBebidaMulti', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Multi'));
+                const b = criarStepper('qtdBebidaMulti', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Multi'));
                 b.style.display = 'none';
                 sel.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaMulti';
@@ -16150,7 +16365,7 @@ function closeLastOrdersModal() {
         (function initMp() {
             const botoes = document.querySelector('#montarPizzaModal .mp-buttons');
             if (botoes) {
-                const stp = criarStepper('qtdPizzaMp', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Toque em + p/ escolher outra pizza', '', () => onPlusPizza('Mp'));
+                const stp = criarStepper('qtdPizzaMp', '🍕 Quantas pizzas?', 'Digite 2, 5, 12… p/ pizzas iguais. Use ＋ Outra p/ outra pizza', '', () => onPlusPizza('Mp'));
                 botoes.parentNode.insertBefore(stp, botoes);
                 const ex = document.createElement('div'); ex.className = 'extras-wrap'; ex.id = 'extrasPizzaMp';
                 botoes.parentNode.insertBefore(ex, botoes);
@@ -16161,7 +16376,7 @@ function closeLastOrdersModal() {
                 const sec = wrap.closest('.mp-section');
                 const h4 = sec && sec.querySelector('h4');
                 if (h4) h4.innerHTML = '<i class="fas fa-glass-whiskey"></i> 7. Bebida (opcional)';
-                const b = criarStepper('qtdBebidaMp', '🥤 Quantas bebidas?', 'Toque em + para escolher outro refrigerante', 'qtd-bebida', () => onPlusBebida('Mp'));
+                const b = criarStepper('qtdBebidaMp', '🥤 Quantas bebidas?', 'Use ＋ Outra para trocar o refrigerante', 'qtd-bebida', () => onPlusBebida('Mp'));
                 b.style.display = 'none';
                 wrap.insertAdjacentElement('afterend', b);
                 const exb = document.createElement('div'); exb.className = 'extras-wrap'; exb.id = 'extrasBebidaMp';
@@ -16443,7 +16658,7 @@ function closeLastOrdersModal() {
         function definirQtdCarrinho(index, valor) {
             const n = parseInt(valor, 10);
             if (isNaN(n)) { renderCart(); return; }
-            if (n <= 0) { confirmRemoveItem(index); renderCart(); return; }
+            if (n <= 0) { confirmRemoveItem(index).then(function (c) { if (!c) renderCart(); }); return; }
             AppState.cart[index].qty = Math.min(n, QTD_MAX);
             saveCart();
             renderCart();
