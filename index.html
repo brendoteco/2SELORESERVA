@@ -11865,6 +11865,7 @@
             vp: (AppState.selectedPayment === 'dinheiro' && valorPagoInput) ? (parseFloat(valorPagoInput.value) || 0) : 0,
             tot: totalComTaxa(),
             tx: (AppState.deliveryType === 'delivery' && AppState.taxaEntrega) ? AppState.taxaEntrega : 0,
+            qd: (AppState.deliveryType === 'delivery' && AppState.quadraEntrega) ? AppState.quadraEntrega : '',
             nm: obterNomeCliente(),
             tl: obterWhatsappClienteDigitos(),
             cup: (CONFIG.cupomAtivo && AppState.cupomAplicado) ? CONFIG.cupomCodigo : '',
