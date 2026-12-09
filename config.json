@@ -122,6 +122,26 @@
       "distanciaKm": 1.7
     },
     {
+      "area": "Ceilândia",
+      "valor": 22,
+      "distanciaKm": 10.8
+    },
+    {
+      "area": "Gama",
+      "valor": 22,
+      "distanciaKm": 12.2
+    },
+    {
+      "area": "Núcleo Bandeirante",
+      "valor": 22,
+      "distanciaKm": 11.2
+    },
+    {
+      "area": "Riacho Fundo",
+      "valor": 15,
+      "distanciaKm": 5.8
+    },
+    {
       "area": "Riacho Fundo II",
       "valor": 6,
       "distanciaKm": 1.8
@@ -132,34 +152,14 @@
       "distanciaKm": 4.1
     },
     {
-      "area": "Riacho Fundo",
-      "valor": 15,
-      "distanciaKm": 5.8
+      "area": "Santa Maria",
+      "valor": 30,
+      "distanciaKm": 13.5
     },
     {
       "area": "Taguatinga",
       "valor": 20,
       "distanciaKm": 8.2
-    },
-    {
-      "area": "Ceilândia",
-      "valor": 22,
-      "distanciaKm": 10.8
-    },
-    {
-      "area": "Núcleo Bandeirante",
-      "valor": 22,
-      "distanciaKm": 11.2
-    },
-    {
-      "area": "Gama",
-      "valor": 22,
-      "distanciaKm": 12.2
-    },
-    {
-      "area": "Santa Maria",
-      "valor": 22,
-      "distanciaKm": 13.5
     }
   ],
   "taxaPadrao": null,
