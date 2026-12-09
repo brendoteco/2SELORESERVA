@@ -11296,11 +11296,16 @@
         return html;
     }
 
-    function renderResumoTotais() {
+        function renderResumoTotais() {
         var div = document.getElementById('pedidoTotais');
         if (!div) return;
         div.innerHTML = htmlTotaisPedido();
         atualizarPixBox();
+        // Troco em dinheiro: recalcula junto com o total, para o valor
+        // acompanhar na hora quando a taxa de entrega (ou o pedido) muda.
+        // Antes, o troco só era recalculado ao digitar o valor pago.
+        var trocoBox = document.getElementById('trocoBox');
+        if (trocoBox && trocoBox.classList.contains('show')) calcularTroco();
     }
 
     // ==========================================
