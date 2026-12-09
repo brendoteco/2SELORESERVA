@@ -8417,6 +8417,7 @@
     let cardapioCarregado = false;
     let cardapioVersao = '';
     let configBordasVersao = '';
+        let configTaxasVersao = '';
     const cardapioPronto = fetch('cardapio.json')
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -8482,11 +8483,24 @@
             .then(function (dados) {
                 if (!dados || typeof dados !== 'object') return;
                 var chave = JSON.stringify(dados.bordasInativas || []);
-                if (chave === configBordasVersao) return;
-                configBordasVersao = chave;
-                BORDAS.length = 0;
-                BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
-                aplicarConfigLoja(dados);
+                if (chave !== configBordasVersao) {
+                    configBordasVersao = chave;
+                    BORDAS.length = 0;
+                    BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
+                    aplicarConfigLoja(dados);
+                }
+                // Taxas de entrega: se a tabela mudou (ex.: o dono mudou
+                // o valor de uma área no PDV e publicou), aplica a tabela
+                // nova e redesenha o seletor de quadra, mantendo a quadra
+                // já escolhida pelo cliente. Se ele já está em entrega,
+                // o total do pedido é recalculado com o valor novo.
+                var chaveTaxas = JSON.stringify({ t: dados.taxasEntrega || [], d: dados.distanciaMaximaKm, p: dados.taxaPadrao });
+                if (chaveTaxas !== configTaxasVersao) {
+                    configTaxasVersao = chaveTaxas;
+                    aplicarTaxasEntrega(dados);
+                    preencherSeletorQuadra();
+                    if (AppState.deliveryType === 'delivery') atualizarTaxaEntrega();
+                }
             })
             .catch(function (e) { console.warn('Atualização automática da configuração falhou:', e); });
     }
