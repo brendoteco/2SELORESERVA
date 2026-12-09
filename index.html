@@ -8400,6 +8400,10 @@
         { id: 'calabresa_queijo', nome: 'Borda de Calabresa e Queijo', preco: 20.00 },
         { id: 'doce_de_leite', nome: 'Borda de Doce de Leite', preco: 20.00 }
     ];
+            // Cópia original das bordas: a atualização automática restaura a
+        // lista a partir daqui antes de aplicar as bordas desativadas,
+        // para uma borda reativada no PDV voltar a aparecer sem recarregar.
+        const BORDAS_ORIGINAIS = JSON.parse(JSON.stringify(BORDAS));
 
     // ==========================================
     // CARDÁPIO COMPLETO
@@ -8411,6 +8415,8 @@
     // ==========================================
     let CARDAPIO = [];
     let cardapioCarregado = false;
+    let cardapioVersao = '';
+    let configBordasVersao = '';
     const cardapioPronto = fetch('cardapio.json')
         .then(function (resposta) {
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
@@ -8418,13 +8424,80 @@
         })
         .then(function (dados) {
             CARDAPIO = dados;
+            cardapioVersao = JSON.stringify(dados);
             cardapioCarregado = true;
         })
         .catch(function (erro) {
             console.error('Erro ao carregar o cardápio:', erro);
             cardapioCarregado = false;
         });
+    // ==========================================
+    // ATUALIZAÇÃO AUTOMÁTICA DO CARDÁPIO
+    // O site verifica sozinho, a cada 60 segundos, se o cardápio
+    // (cardapio.json) ou as bordas desativadas (config.json) mudaram
+    // no servidor — por exemplo, quando o dono desativa uma pizza no
+    // PDV e publica. Se mudou, o menu na tela é atualizado sem o
+    // cliente precisar fechar nem recarregar a página. O carrinho e
+    // o pedido em andamento não são tocados, e a busca e a categoria
+    // que o cliente estava vendo são mantidas.
+    // ==========================================
+    var atualizandoCardapio = false;
 
+    function redesenharMenuAtual() {
+        var busca = document.getElementById('searchInput');
+        if (busca && busca.value && busca.value.trim()) {
+            performSearch(busca.value);
+            return;
+        }
+        var itens = AppState.currentCategory === 'todos'
+            ? CARDAPIO
+            : CARDAPIO.filter(function (i) { return i.categoria === AppState.currentCategory; });
+        renderMenu(itens);
+    }
+
+    function verificarAtualizacoes() {
+        if (document.hidden || atualizandoCardapio) return;
+        atualizandoCardapio = true;
+        fetch('cardapio.json?v=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+            })
+            .then(function (texto) {
+                var dados = JSON.parse(texto);
+                if (!Array.isArray(dados)) return;
+                var versao = JSON.stringify(dados);
+                if (versao === cardapioVersao) return;
+                CARDAPIO = dados;
+                cardapioVersao = versao;
+                redesenharMenuAtual();
+            })
+            .catch(function (e) { console.warn('Atualização automática do cardápio falhou:', e); })
+            .finally(function () { atualizandoCardapio = false; });
+        fetch('config.json?v=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function (dados) {
+                if (!dados || typeof dados !== 'object') return;
+                var chave = JSON.stringify(dados.bordasInativas || []);
+                if (chave === configBordasVersao) return;
+                configBordasVersao = chave;
+                BORDAS.length = 0;
+                BORDAS_ORIGINAIS.forEach(function (b) { BORDAS.push(JSON.parse(JSON.stringify(b))); });
+                aplicarConfigLoja(dados);
+            })
+            .catch(function (e) { console.warn('Atualização automática da configuração falhou:', e); });
+    }
+
+    function iniciarAtualizacaoAutomatica() {
+        setInterval(verificarAtualizacoes, 60000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) verificarAtualizacoes();
+        });
+    }
+        
     // ==========================================
     // TAXAS DE ENTREGA POR QUADRA (config.json)
     // A tabela fica no arquivo config.json, compartilhado com o
@@ -8718,6 +8791,7 @@
         }, 1500);
         
         setInterval(checkOpeningHours, 60000);
+    iniciarAtualizacaoAutomatica();
     }
 
     function applyConfig() {
