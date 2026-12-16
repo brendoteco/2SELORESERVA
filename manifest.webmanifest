@@ -1,0 +1,17 @@
+{
+  "name": "Perfect Pizzaria Reserva",
+  "short_name": "Reserva",
+  "display": "standalone",
+  "background_color": "#FF6B35",
+  "theme_color": "#FF6B35",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "start_url": ".",
+  "scope": "."
+}
